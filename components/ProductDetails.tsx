@@ -1,113 +1,159 @@
 "use client";
 
-import Link from "next/link";
-import { products, type Product } from "@/data/products";
-import AddToCartButton from "@/components/AddToCartButton";
-import ProductImage from "@/components/ProductImage";
+import { useWishlist } from "@/context/WishlistContext";
+import { useCart } from "@/context/CartContext";
 import { useI18n } from "@/context/I18nContext";
-import { siteText } from "@/i18n/siteDictionary";
+import {
+  Heart,
+  ShoppingBag,
+  ShieldCheck,
+  Truck,
+  RefreshCw,
+} from "lucide-react";
 
-export default function ProductDetails({ product }: { product: Product }) {
-  const { t, pick, money, lang } = useI18n();
-  const s = siteText[lang];
-  const name = pick(product.name);
+export default function ProductDetails({ product }: { product: any }) {
+  const { addItem } = useCart() as any;
+  const { isInWishlist, toggleWishlist } = useWishlist();
+  const { lang } = useI18n() as any;
 
-  const hasDiscount =
-    typeof product.oldPrice === "number" && product.oldPrice > product.price;
-  const discount = hasDiscount
-    ? Math.round((1 - product.price / product.oldPrice) * 100)
-    : 0;
+  const inWishlist = isInWishlist(product.slug);
 
-  const related = products
-    .filter((p) => p.category === product.category && p.slug !== product.slug)
-    .slice(0, 4);
+  const getLocalizedText = (field: any) => {
+    if (!field) return "";
+    if (typeof field === "object") {
+      return (
+        field[lang] || field.ka || field.en || Object.values(field)[0] || ""
+      );
+    }
+    return field;
+  };
+
+  const productName = getLocalizedText(product.name);
+  const productDesc = getLocalizedText(product.description);
 
   return (
-    <main className="mx-auto max-w-4xl px-4 py-6 sm:px-6 sm:py-10">
-      <Link
-        href="/"
-        className="text-sm font-medium text-pink-600 hover:underline"
-      >
-        {t("back")}
-      </Link>
+    <div className="max-w-6xl mx-auto px-4 py-8">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-8 items-start">
+        {/* სურათი / ემოჯი (გაუმჯობესებული დიზაინით) */}
+        <div
+          className="relative w-full h-80 sm:h-[420px] rounded-3xl flex items-center justify-center text-8xl shadow-sm border overflow-hidden group"
+          style={{
+            backgroundColor: "var(--surface)",
+            borderColor: "var(--line)",
+          }}
+        >
+          {/* ფონის მსუბუქი გრადიენტი */}
+          <div className="absolute inset-0 bg-gradient-to-br from-orange-500/5 to-transparent pointer-events-none" />
 
-      <div className="mt-4 grid gap-6 rounded-2xl bg-white p-4 shadow-sm sm:p-6 md:grid-cols-2 md:gap-10">
-        <div className="relative">
-          {hasDiscount && (
-            <span className="absolute left-2 top-2 z-10 rounded-full bg-red-500 px-3 py-1 text-sm font-bold text-white">
-              -{discount}%
-            </span>
-          )}
-          <ProductImage
-            image={product.image}
-            emoji={product.emoji}
-            name={name}
-            emojiSize="text-9xl"
-          />
+          <span className="transition-transform duration-500 group-hover:scale-110">
+            {product.emoji || "📦"}
+          </span>
+
+          {/* დაგულების ღილაკი */}
+          <button
+            onClick={() =>
+              toggleWishlist({
+                slug: product.slug,
+                name: productName,
+                price: product.price,
+                emoji: product.emoji,
+              })
+            }
+            className="absolute top-4 right-4 p-3 rounded-2xl border transition-all shadow-md hover:scale-110 active:scale-95 backdrop-blur-md"
+            style={{
+              backgroundColor: "var(--surface)",
+              borderColor: "var(--line)",
+            }}
+            title={inWishlist ? "სურვილებიდან ამოშლა" : "სურვილებში დამატება"}
+          >
+            <Heart
+              className={`w-5 h-5 transition-colors ${
+                inWishlist
+                  ? "text-red-500 fill-red-500"
+                  : "text-gray-400 hover:text-red-500"
+              }`}
+            />
+          </button>
         </div>
 
-        <div>
-          <h1 className="text-2xl font-extrabold sm:text-3xl">{name}</h1>
-          <p className="mt-3">
-            <span className="text-3xl font-extrabold text-pink-600">
-              {money(product.price)}
+        {/* პროდუქტის ინფო */}
+        <div className="space-y-6">
+          <div>
+            <span className="text-xs font-bold uppercase tracking-wider px-3 py-1 rounded-full bg-orange-500/10 text-orange-500">
+              {product.category || "ტრენდული პროდუქტი"}
             </span>
-            {hasDiscount && (
-              <>
-                {" "}
-                <span className="text-lg text-gray-400 line-through">
-                  {money(product.oldPrice)}
-                </span>
-              </>
-            )}
-          </p>
-          <p className="mt-4 text-gray-600">{pick(product.description)}</p>
+            <h1 className="text-2xl sm:text-3xl font-black mt-3">
+              {productName}
+            </h1>
+            <p className="text-3xl font-black text-orange-500 mt-2">
+              €{product.price}
+            </p>
+          </div>
 
-          <AddToCartButton
-            slug={product.slug}
-            name={name}
-            price={product.price}
-            emoji={product.emoji}
-          />
-
-          <ul className="mt-6 space-y-2 text-sm text-gray-600">
-            <li>{t("shipping")}</li>
-            <li>{t("securePay")}</li>
-            <li>{t("easyReturns")}</li>
-          </ul>
-          <Link
-            href="/info/shipping"
-            className="mt-3 inline-block text-sm font-medium text-pink-600 hover:underline"
+          <p
+            className="text-sm opacity-80 leading-relaxed border-t border-b py-4"
+            style={{ borderColor: "var(--line)" }}
           >
-            {s.shippingDetails}
-          </Link>
+            {productDesc}
+          </p>
+
+          {/* ღილაკი */}
+          <button
+            onClick={() =>
+              addItem({
+                slug: product.slug,
+                name: productName,
+                price: product.price,
+                emoji: product.emoji || "📦",
+              })
+            }
+            className="w-full py-4 rounded-2xl bg-orange-500 hover:bg-orange-600 text-white font-bold text-sm flex items-center justify-center gap-2 transition shadow-lg shadow-orange-500/20 active:scale-[0.98]"
+          >
+            <ShoppingBag className="w-5 h-5" />
+            კალათაში დამატება
+          </button>
+
+          {/* უპირატესობები */}
+          <div className="grid grid-cols-3 gap-3 pt-4 text-center">
+            <div
+              className="p-3 rounded-2xl border space-y-1"
+              style={{
+                backgroundColor: "var(--surface)",
+                borderColor: "var(--line)",
+              }}
+            >
+              <Truck className="w-5 h-5 mx-auto text-orange-500" />
+              <span className="text-[10px] font-bold opacity-80 block">
+                სწრაფი მიწოდება
+              </span>
+            </div>
+            <div
+              className="p-3 rounded-2xl border space-y-1"
+              style={{
+                backgroundColor: "var(--surface)",
+                borderColor: "var(--line)",
+              }}
+            >
+              <ShieldCheck className="w-5 h-5 mx-auto text-orange-500" />
+              <span className="text-[10px] font-bold opacity-80 block">
+                გარანტია
+              </span>
+            </div>
+            <div
+              className="p-3 rounded-2xl border space-y-1"
+              style={{
+                backgroundColor: "var(--surface)",
+                borderColor: "var(--line)",
+              }}
+            >
+              <RefreshCw className="w-5 h-5 mx-auto text-orange-500" />
+              <span className="text-[10px] font-bold opacity-80 block">
+                დაბრუნება
+              </span>
+            </div>
+          </div>
         </div>
       </div>
-
-      {related.length > 0 && (
-        <section className="mt-10">
-          <h2 className="mb-4 text-xl font-extrabold">{s.related}</h2>
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-            {related.map((p) => (
-              <Link
-                key={p.slug}
-                href={`/product/${p.slug}`}
-                className="rounded-2xl bg-white p-3 shadow-sm transition hover:-translate-y-1 hover:shadow-xl"
-              >
-                <ProductImage
-                  image={p.image}
-                  emoji={p.emoji}
-                  name={pick(p.name)}
-                />
-                <h3 className="mt-2 text-sm font-semibold">{pick(p.name)}</h3>
-                <p className="text-sm font-extrabold text-pink-600">
-                  {money(p.price)}
-                </p>
-              </Link>
-            ))}
-          </div>
-        </section>
-      )}
-    </main>
+    </div>
   );
 }

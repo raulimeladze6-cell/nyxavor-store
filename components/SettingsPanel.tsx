@@ -48,11 +48,19 @@ export default function SettingsPanel({
   const setTheme = (th: Theme) => {
     setThemeState(th);
     document.documentElement.setAttribute("data-theme", th);
+
+    // Tailwind-ის dark კლასი უნდა ჰქონდეს მხოლოდ "dark" თემას!
+    // კომფორტზე და ნათელზე არ უნდა ჰქონდეს dark კლასი, რომ CSS ცვლადებმა იმუშაოს სუფთად.
+    if (th === "dark") {
+      document.documentElement.classList.add("dark");
+    } else {
+      document.documentElement.classList.remove("dark");
+    }
+
     try {
       localStorage.setItem("nyxavor-theme", th);
     } catch {}
   };
-
   const goAuth = (mode: "login" | "register") => {
     onClose();
     openAuth(mode);

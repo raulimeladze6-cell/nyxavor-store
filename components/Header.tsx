@@ -2,94 +2,210 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import {
+  Search,
+  ShoppingBag,
+  Settings,
+  User,
+  LogOut,
+  Heart,
+} from "lucide-react";
 import { useCart } from "@/context/CartContext";
-import { useI18n } from "@/context/I18nContext";
 import { useAuth } from "@/context/AuthContext";
-import { accountText } from "@/i18n/accountDictionary";
+import { useWishlist } from "@/context/WishlistContext";
 import SettingsPanel from "@/components/SettingsPanel";
-import { SITE } from "@/data/site";
+import AuthModal from "@/components/AuthModal";
+import { useI18n } from "@/context/I18nContext";
+import { siteText } from "@/i18n/siteDictionary";
 
 export default function Header() {
-  const { totalCount } = useCart();
-  const { t, lang } = useI18n();
-  const { user, openAuth } = useAuth();
+  const [isSettingsOpen, setIsSettingsOpen] = useState(false);
 
-  // უსაფრთხო Fallback ინგლისურ ენაზე
-  const a = accountText[lang] ||
-    accountText["en"] || {
-      account: "Account",
-      signIn: "Sign In",
-      settings: "Settings",
-    };
+  const cartContext = useCart() as any;
+  const items = cartContext?.items || [];
+  const totalItems = items.reduce(
+    (acc: number, item: any) => acc + (item.quantity || 1),
+    0,
+  );
 
-  const [open, setOpen] = useState(false);
+  const { wishlist } = useWishlist();
 
-  const iconBtn =
-    "flex h-10 w-10 items-center justify-center rounded-full border bg-white text-lg hover:bg-gray-100";
+  const auth = useAuth() as any;
+  const user = auth?.user || auth?.currentUser || null;
+
+  const { lang } = useI18n() as any;
+  const t: any = (siteText as any)[lang] || siteText.en;
 
   return (
     <>
-      <div className="bg-gradient-to-r from-pink-500 via-orange-500 to-yellow-400 px-4 py-2 text-center text-xs font-semibold text-white sm:text-sm">
-        {t("topBanner")}
-      </div>
-      <header className="sticky top-0 z-50 border-b bg-white/90 backdrop-blur">
-        <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-3 py-3 sm:px-6">
-          <Link
-            href="/"
-            className="bg-gradient-to-r from-pink-500 to-orange-500 bg-clip-text text-lg font-extrabold tracking-wider text-transparent sm:text-2xl sm:tracking-widest"
-          >
-            {SITE.name.toUpperCase()}
+      <header
+        className="sticky top-0 z-40 w-full border-b transition-colors shadow-sm"
+        style={{
+          backgroundColor: "var(--surface)",
+          borderColor: "var(--line)",
+        }}
+      >
+        <div className="max-w-7xl mx-auto px-4 h-16 flex items-center justify-between gap-4">
+          {/* LOGO */}
+          <Link href="/" className="flex items-center gap-2">
+            <span className="text-xl font-black tracking-wider text-orange-600 dark:text-orange-500 uppercase">
+              NYXAVOR
+            </span>
+            <span className="text-[10px] bg-orange-500 text-white font-bold px-1.5 py-0.5 rounded tracking-wide uppercase">
+              STORE
+            </span>
           </Link>
 
+          {/* SEARCH BAR */}
+          <div className="flex-1 max-w-md mx-2">
+            <div className="relative">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
+              <input
+                type="text"
+                placeholder={t.search || "მოძებნე პროდუქტი..."}
+                className="w-full pl-9 pr-4 py-2 text-xs rounded-xl focus:outline-none focus:ring-2 focus:ring-orange-500 border-none transition-all"
+                style={{
+                  backgroundColor: "var(--surface-2)",
+                  color: "var(--text)",
+                }}
+              />
+            </div>
+          </div>
+
+          {/* ACTIONS */}
           <div className="flex items-center gap-2">
+            {/* USER PROFILE */}
             {user ? (
-              <Link
-                href="/profile"
-                aria-label={a.account}
-                title={user.email ?? a.account}
-                className={iconBtn}
-              >
-                <span className="text-sm font-bold text-gray-900">
-                  {(user.email ?? "?").charAt(0).toUpperCase()}
-                </span>
-              </Link>
+              <div className="hidden sm:flex items-center gap-2">
+                <Link
+                  href="/profile"
+                  className="flex items-center gap-1.5 py-1.5 px-3 rounded-xl text-xs font-semibold hover:opacity-80 transition"
+                  style={{
+                    backgroundColor: "var(--surface-2)",
+                    color: "var(--text)",
+                  }}
+                >
+                  <User className="w-4 h-4 text-orange-500" />
+                  <span className="max-w-[120px] truncate">
+                    {user.email || user.name || "პროფილი"}
+                  </span>
+                </Link>
+                <button
+                  onClick={() => auth.signOut()}
+                  aria-label="გასვლა"
+                  className="p-2 rounded-xl transition hover:bg-red-500/10 hover:text-red-500"
+                  style={{
+                    backgroundColor: "var(--surface-2)",
+                    color: "var(--text)",
+                  }}
+                >
+                  <LogOut className="w-4 h-4" />
+                </button>
+              </div>
             ) : (
               <button
-                onClick={() => openAuth("login")}
-                aria-label={a.signIn}
-                title={a.signIn}
-                className={iconBtn}
+                onClick={() => auth.openAuth("login")}
+                className="flex items-center gap-1.5 py-2 px-3 rounded-xl transition text-xs font-bold bg-orange-500 hover:bg-orange-600 text-white shadow-sm"
               >
-                👤
+                <User className="w-4 h-4" />
+                <span className="hidden sm:inline">შესვლა / რეგისტრაცია</span>
               </button>
             )}
 
-            <button
-              onClick={() => setOpen(true)}
-              aria-label={a.settings}
-              title={a.settings}
-              className={iconBtn}
+            {/* WISHLIST BUTTON */}
+            <Link
+              href="/wishlist"
+              className="relative p-2.5 rounded-xl transition"
+              style={{
+                backgroundColor: "var(--surface-2)",
+                color: "var(--text)",
+              }}
+              title="სურვილების სია"
             >
-              ⚙️
+              <Heart className="w-5 h-5 text-red-500" />
+              {wishlist.length > 0 && (
+                <span className="absolute -top-1 -right-1 bg-red-500 text-white text-[10px] font-bold w-4 h-4 rounded-full flex items-center justify-center border-2 border-white dark:border-[#121214]">
+                  {wishlist.length}
+                </span>
+              )}
+            </Link>
+
+            {/* SETTINGS */}
+            <button
+              onClick={() => setIsSettingsOpen(true)}
+              aria-label="Settings"
+              className="p-2.5 rounded-xl transition"
+              style={{
+                backgroundColor: "var(--surface-2)",
+                color: "var(--text)",
+              }}
+            >
+              <Settings className="w-5 h-5" />
             </button>
 
+            {/* CART */}
             <Link
               href="/cart"
-              className="relative rounded-full bg-gray-900 px-3 py-2 text-sm font-semibold text-white hover:bg-gray-700 sm:px-4"
+              className="relative p-2.5 rounded-xl bg-orange-500 text-white hover:bg-orange-600 transition shadow-sm"
             >
-              🛒 <span className="hidden sm:inline">{t("cart")}</span>
-              {totalCount > 0 && (
-                <span className="absolute -right-2 -top-2 flex h-6 w-6 items-center justify-center rounded-full bg-pink-500 text-xs text-white">
-                  {totalCount}
+              <ShoppingBag className="w-5 h-5" />
+              {totalItems > 0 && (
+                <span className="absolute -top-1 -right-1 bg-red-500 text-white text-[10px] font-bold w-4 h-4 rounded-full flex items-center justify-center border-2 border-white dark:border-[#121214]">
+                  {totalItems}
                 </span>
               )}
             </Link>
           </div>
         </div>
+
+        {/* DESKTOP NAV */}
+        <nav
+          className="hidden md:flex items-center justify-center gap-8 py-2.5 px-4 border-t transition-colors"
+          style={{ borderColor: "var(--line)" }}
+        >
+          <Link
+            href="/"
+            className="text-xs font-bold tracking-wider hover:text-orange-500 transition-colors"
+            style={{ color: "var(--text)" }}
+          >
+            {t.home || "მთავარი"}
+          </Link>
+          <Link
+            href="/catalog"
+            className="text-xs font-bold tracking-wider hover:text-orange-500 transition-colors"
+            style={{ color: "var(--text)" }}
+          >
+            {t.catalog || "კატეგორია"}
+          </Link>
+          <Link
+            href="/wheel"
+            className="text-xs font-bold tracking-wider text-orange-500 hover:opacity-80 transition-colors flex items-center gap-1"
+          >
+            <span>ბორბლის დატრიალება 🎁</span>
+          </Link>
+          <Link
+            href="/flash-sale"
+            className="text-xs font-bold tracking-wider hover:text-orange-500 transition-colors"
+            style={{ color: "var(--text)" }}
+          >
+            {t.flashSale || "ფასდაკლებები 🔥"}
+          </Link>
+          <Link
+            href="/contact"
+            className="text-xs font-bold tracking-wider hover:text-orange-500 transition-colors"
+            style={{ color: "var(--text)" }}
+          >
+            {t.contact || "კონტაქტი"}
+          </Link>
+        </nav>
       </header>
 
-      {/* header-ის გარეთაა, რადგან backdrop-blur fixed ელემენტებს ამახინჯებს */}
-      <SettingsPanel open={open} onClose={() => setOpen(false)} />
+      <SettingsPanel
+        open={isSettingsOpen}
+        onClose={() => setIsSettingsOpen(false)}
+      />
+
+      <AuthModal />
     </>
   );
 }

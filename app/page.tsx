@@ -1,175 +1,350 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import Link from "next/link";
-import { products, CATEGORIES, Category } from "@/data/products";
-import ProductImage from "@/components/ProductImage";
-import FlashSaleTimer from "@/components/FlashSaleTimer";
-import { useI18n } from "@/context/I18nContext";
-import { homeText, categoryNames } from "@/i18n/homeDictionary";
-import { siteText } from "@/i18n/siteDictionary";
+import { Zap, TrendingUp, Star } from "lucide-react";
+import { products } from "@/data/products";
+import AddToCartButton from "@/components/AddToCartButton";
 
-type Sort = "default" | "low" | "high" | "discount";
+const RATES: Record<string, { rate: number; symbol: string }> = {
+  GEL: { rate: 1, symbol: "₾" },
+  USD: { rate: 0.37, symbol: "$" },
+  EUR: { rate: 0.34, symbol: "€" },
+  GBP: { rate: 0.29, symbol: "£" },
+  TRY: { rate: 12.8, symbol: "₺" },
+  AED: { rate: 1.36, symbol: "AED " },
+  JPY: { rate: 55.2, symbol: "¥" },
+  CNY: { rate: 2.68, symbol: "¥" },
+  UAH: { rate: 15.3, symbol: "₴" },
+  PLN: { rate: 1.48, symbol: "zł" },
+};
 
-export default function Home() {
-  const { t, pick, money, lang } = useI18n();
+const pageTranslations: Record<string, Record<string, string>> = {
+  ka: {
+    exclusive: "ახალი მაღაზია",
+    heroTitle: "ტრენდული პროდუქცია ერთ სივრცეში",
+    heroSub: "გაეცანი ჩვენს არჩევანს და შეუკვეთე ონლაინ.",
+    sale: "ფასდაკლებები",
+    saleSub: "მიმდინარე ფასდაკლებები",
+    popular: "პოპულარული პროდუქტები",
+    noImg: "სურათი არ არის",
+  },
+  en: {
+    exclusive: "New store",
+    heroTitle: "Trending products, all in one place",
+    heroSub: "Browse our selection and order online.",
+    sale: "Sale",
+    saleSub: "Current discounts",
+    popular: "Popular Products",
+    noImg: "No Image",
+  },
+  de: {
+    exclusive: "Neuer Shop",
+    heroTitle: "Trendprodukte an einem Ort",
+    heroSub: "Entdecken Sie unsere Auswahl und bestellen Sie online.",
+    sale: "Angebote",
+    saleSub: "Aktuelle Rabatte",
+    popular: "Beliebte Produkte",
+    noImg: "Kein Bild",
+  },
+  ar: {
+    exclusive: "متجر جديد",
+    heroTitle: "منتجات رائجة في مكان واحد",
+    heroSub: "تصفح مجموعتنا واطلب عبر الإنترنت.",
+    sale: "العروض",
+    saleSub: "الخصومات الحالية",
+    popular: "المنتجات الأكثر شعبية",
+    noImg: "لا توجد صورة",
+  },
+};
 
-  // უსაფრთხო Fallback ინგლისურზე, რომ ერორი არასდროს დაიჭიროს
-  const h = homeText[lang] || homeText["en"];
-  const s = siteText[lang] || siteText["en"];
-  const cats = categoryNames[lang] || categoryNames["en"];
+export default function HomePage() {
+  const [currency, setCurrency] = useState("GEL");
+  const [lang, setLang] = useState("ka");
 
-  const [category, setCategory] = useState<Category | "all">("all");
-  const [query, setQuery] = useState("");
-  const [sort, setSort] = useState<Sort>("default");
+  useEffect(() => {
+    const syncSettings = () => {
+      const savedCurr = localStorage.getItem("nyxavor-currency") || "GEL";
+      const savedLang = localStorage.getItem("nyxavor-lang") || "ka";
+      setCurrency(savedCurr);
+      setLang(savedLang);
+    };
 
-  // ფასდაკლება (0-დან 1-მდე). თუ რეალური ძველი ფასი არ არის, ფასდაკლება 0-ია.
-  const discountOf = (p: (typeof products)[number]) => {
-    const old = p.oldPrice;
-    return typeof old === "number" && old > p.price ? 1 - p.price / old : 0;
+    syncSettings();
+    window.addEventListener("storage", syncSettings);
+    const interval = setInterval(syncSettings, 400);
+
+    return () => {
+      window.removeEventListener("storage", syncSettings);
+      clearInterval(interval);
+    };
+  }, []);
+
+  const currInfo = RATES[currency] || RATES.GEL;
+  const t = pageTranslations[lang] || pageTranslations.ka;
+
+  const formatPrice = (priceInGel: number) => {
+    const converted = priceInGel * currInfo.rate;
+    return `${currInfo.symbol}${converted.toFixed(2)}`;
   };
 
-  const visible = products
-    .filter((p) => {
-      const matchCategory = category === "all" || p.category === category;
-      const matchQuery = pick(p.name)
-        .toLowerCase()
-        .includes(query.trim().toLowerCase());
-      return matchCategory && matchQuery;
-    })
-    .sort((a, b) => {
-      if (sort === "low") return a.price - b.price;
-      if (sort === "high") return b.price - a.price;
-      if (sort === "discount") return discountOf(b) - discountOf(a);
-      return 0;
-    });
+  const getTitle = (title: any) => {
+    if (typeof title === "string") return title;
+    if (typeof title === "object" && title !== null) {
+      return (
+        title[lang] ||
+        title.ka ||
+        title.en ||
+        Object.values(title)[0] ||
+        "Product"
+      );
+    }
+    return "Product";
+  };
 
-  const chipClass = (active: boolean) =>
-    `whitespace-nowrap rounded-full px-4 py-2 text-sm font-semibold transition ${
-      active
-        ? "bg-gray-900 text-white"
-        : "bg-white text-gray-700 shadow-sm hover:bg-gray-100"
-    }`;
+  // ფასდაკლება მხოლოდ მაშინ, როცა რეალური ძველი ფასი მეტია მიმდინარეზე
+  const isOnSale = (p: any) =>
+    typeof p.oldPrice === "number" &&
+    typeof p.price === "number" &&
+    p.oldPrice > p.price;
+
+  const discountPercent = (p: any) =>
+    Math.round((1 - p.price / p.oldPrice) * 100);
+
+  // შეფასებები მხოლოდ მაშინ, როცა რეალური მონაცემი არსებობს
+  const hasRealReviews = (p: any) =>
+    typeof p.rating === "number" &&
+    typeof p.reviewsCount === "number" &&
+    p.reviewsCount > 0;
+
+  const allProducts = products || [];
+  const flashSaleProducts = allProducts.filter((p: any) => isOnSale(p));
+  const featuredProducts = allProducts.filter((p: any) => !isOnSale(p));
 
   return (
-    <>
-      <section className="bg-gradient-to-br from-purple-600 via-pink-500 to-orange-400 px-4 py-14 text-center text-white sm:py-20">
-        <p className="inline-block rounded-full bg-white/20 px-4 py-1 text-sm font-semibold">
-          {t("badge")}
-        </p>
-        <h1 className="mt-4 text-3xl font-extrabold sm:text-5xl">
-          {h.heroTitle}
-        </h1>
-        <p className="mt-3 text-base sm:text-lg">{h.heroSubtitle}</p>
-        <a
-          href="#products"
-          className="mt-6 inline-block rounded-full bg-white px-8 py-3 font-bold text-pink-600 shadow-lg hover:scale-105"
-        >
-          {t("shopNow")}
-        </a>
-      </section>
-
-      <section className="mx-auto grid max-w-6xl grid-cols-1 gap-3 px-4 py-6 text-center text-sm font-semibold sm:grid-cols-3 sm:px-6">
-        <div className="rounded-xl bg-white p-3 shadow-sm">{t("shipping")}</div>
-        <div className="rounded-xl bg-white p-3 shadow-sm">
-          {t("securePay")}
-        </div>
-        <div className="rounded-xl bg-white p-3 shadow-sm">
-          {t("easyReturns")}
-        </div>
-      </section>
-
-      <main
-        id="products"
-        className="mx-auto max-w-6xl scroll-mt-20 px-4 pb-10 sm:px-6"
-      >
-        {/* Flash Sale ტაიმერი */}
-        <FlashSaleTimer />
-
-        <h2 className="mb-4 text-2xl font-extrabold">{h.popular}</h2>
-
-        <div className="mb-4 flex flex-col gap-3 sm:flex-row">
-          <input
-            type="search"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder={h.search}
-            className="w-full rounded-full border border-gray-300 bg-white px-5 py-3 text-sm focus:border-pink-500 focus:outline-none"
-          />
-          <select
-            value={sort}
-            onChange={(e) => setSort(e.target.value as Sort)}
-            aria-label={s.sortBy}
-            className="rounded-full border border-gray-300 bg-white px-4 py-3 text-sm sm:w-64"
-          >
-            <option value="default">{s.sortDefault}</option>
-            <option value="low">{s.sortPriceLow}</option>
-            <option value="high">{s.sortPriceHigh}</option>
-            <option value="discount">{s.sortDiscount}</option>
-          </select>
-        </div>
-
-        <div className="mb-6 flex gap-2 no-scrollbar overflow-x-auto pb-2 ">
-          <button
-            onClick={() => setCategory("all")}
-            className={chipClass(category === "all")}
-          >
-            {h.all}
-          </button>
-          {CATEGORIES.map((c) => (
-            <button
-              key={c}
-              onClick={() => setCategory(c)}
-              className={chipClass(category === c)}
-            >
-              {cats[c] ?? c}
-            </button>
-          ))}
-        </div>
-
-        {visible.length === 0 ? (
-          <p className="py-10 text-center text-gray-500">{h.noResults}</p>
-        ) : (
-          <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 lg:grid-cols-4">
-            {visible.map((p) => {
-              const discount = Math.round(discountOf(p) * 100);
-              const hasDiscount = discount > 0;
-              const name = pick(p.name);
-              return (
-                <Link
-                  key={p.slug}
-                  href={`/product/${p.slug}`}
-                  className="relative rounded-2xl bg-white p-3 shadow-sm transition hover:-translate-y-1 hover:shadow-xl"
-                >
-                  {hasDiscount && (
-                    <span className="absolute left-2 top-2 z-10 rounded-full bg-red-500 px-2 py-1 text-xs font-bold text-white">
-                      -{discount}%
-                    </span>
-                  )}
-                  <ProductImage image={p.image} emoji={p.emoji} name={name} />
-                  <p className="mt-3 text-xs text-gray-500">
-                    {cats[p.category] ?? p.category}
-                  </p>
-                  <h3 className="text-sm font-semibold sm:text-base">{name}</h3>
-                  <p className="mt-1">
-                    <span className="text-lg font-extrabold text-pink-600">
-                      {money(p.price)}
-                    </span>
-                    {hasDiscount && p.oldPrice !== undefined && (
-                      <>
-                        {" "}
-                        <span className="text-sm text-gray-400 line-through">
-                          {money(p.oldPrice)}
-                        </span>
-                      </>
-                    )}
-                  </p>
-                </Link>
-              );
-            })}
+    <div
+      className="min-h-screen pb-24 transition-colors duration-300"
+      style={{ backgroundColor: "var(--page)", color: "var(--text)" }}
+    >
+      {/* 1. Hero Section */}
+      <section className="p-4 max-w-7xl mx-auto">
+        <div className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-orange-600 to-amber-500 p-6 text-white shadow-lg">
+          <div className="relative z-10 max-w-lg">
+            <span className="inline-flex items-center gap-1 rounded-full bg-white/20 px-3 py-1 text-xs font-semibold uppercase tracking-wider backdrop-blur-md text-white">
+              <Zap className="h-3.5 w-3.5 text-yellow-300 fill-yellow-300" />
+              {t.exclusive}
+            </span>
+            <h1 className="mt-3 text-2xl font-black sm:text-4xl text-white">
+              {t.heroTitle}
+            </h1>
+            <p className="mt-2 text-xs sm:text-sm text-orange-100">
+              {t.heroSub}
+            </p>
           </div>
-        )}
-      </main>
-    </>
+        </div>
+      </section>
+
+      {/* 2. Sale (მხოლოდ რეალური ფასდაკლებები) */}
+      {flashSaleProducts.length > 0 && (
+        <section className="px-4 max-w-7xl mx-auto my-4">
+          <div
+            className="rounded-2xl p-4 border shadow-sm transition-colors"
+            style={{
+              backgroundColor: "var(--surface)",
+              borderColor: "var(--line)",
+            }}
+          >
+            <div
+              className="flex flex-wrap items-center justify-between gap-2 mb-4 pb-3 border-b"
+              style={{ borderColor: "var(--line)" }}
+            >
+              <div className="flex items-center gap-2">
+                <div className="p-2 rounded-xl bg-orange-500 text-white shadow-md shadow-orange-500/20">
+                  <Zap className="h-5 w-5 fill-white" />
+                </div>
+                <div>
+                  <h2
+                    className="text-lg font-bold"
+                    style={{ color: "var(--text)" }}
+                  >
+                    {t.sale}
+                  </h2>
+                  <p className="text-xs" style={{ color: "var(--muted-2)" }}>
+                    {t.saleSub}
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            <div className="flex gap-4 overflow-x-auto pb-2 scrollbar-none snap-x">
+              {flashSaleProducts.map((product: any, index: number) => {
+                const imgUrl = Array.isArray(product.images)
+                  ? product.images[0]
+                  : product.image || "";
+                const title = getTitle(product.title || product.name);
+
+                return (
+                  <div
+                    key={product.id || product.slug || index}
+                    className="min-w-[160px] sm:min-w-[200px] snap-start rounded-xl p-3 border relative flex flex-col justify-between shadow-xs transition-colors"
+                    style={{
+                      backgroundColor: "var(--surface-2)",
+                      borderColor: "var(--line)",
+                    }}
+                  >
+                    <span className="absolute top-2 left-2 z-10 rounded-md bg-red-500 px-1.5 py-0.5 text-[10px] font-bold text-white">
+                      -{discountPercent(product)}%
+                    </span>
+
+                    <Link
+                      href={`/product/${product.slug || product.id}`}
+                      className="block group"
+                    >
+                      <div
+                        className="relative aspect-square w-full overflow-hidden rounded-lg mb-2 flex items-center justify-center"
+                        style={{ backgroundColor: "var(--surface)" }}
+                      >
+                        {imgUrl ? (
+                          <img
+                            src={imgUrl}
+                            alt={title}
+                            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                          />
+                        ) : (
+                          <span
+                            className="text-xs"
+                            style={{ color: "var(--muted-2)" }}
+                          >
+                            {t.noImg}
+                          </span>
+                        )}
+                      </div>
+                      <h3
+                        className="text-xs font-semibold line-clamp-2"
+                        style={{ color: "var(--text)" }}
+                      >
+                        {title}
+                      </h3>
+                    </Link>
+
+                    <div className="mt-2">
+                      <div className="flex items-baseline gap-1.5">
+                        <span className="text-sm font-extrabold text-orange-600 dark:text-orange-400">
+                          {formatPrice(product.price)}
+                        </span>
+                        <span
+                          className="text-[11px] line-through"
+                          style={{ color: "var(--muted-2)" }}
+                        >
+                          {formatPrice(product.oldPrice)}
+                        </span>
+                      </div>
+                      <div className="mt-2">
+                        <AddToCartButton product={product} />
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        </section>
+      )}
+
+      {/* 3. Main Product Grid */}
+      <section className="px-4 max-w-7xl mx-auto mt-6">
+        <div className="flex items-center justify-between mb-4">
+          <div className="flex items-center gap-2">
+            <TrendingUp className="h-5 w-5 text-orange-500" />
+            <h2 className="text-lg font-bold" style={{ color: "var(--text)" }}>
+              {t.popular}
+            </h2>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3 sm:gap-4">
+          {featuredProducts.map((product: any, index: number) => {
+            const imgUrl = Array.isArray(product.images)
+              ? product.images[0]
+              : product.image || "";
+            const title = getTitle(product.title || product.name);
+
+            return (
+              <div
+                key={product.id || product.slug || index}
+                className="group flex flex-col justify-between rounded-2xl p-3 border shadow-sm hover:shadow-md transition-all"
+                style={{
+                  backgroundColor: "var(--surface)",
+                  borderColor: "var(--line)",
+                }}
+              >
+                <div>
+                  <Link
+                    href={`/product/${product.slug || product.id}`}
+                    className="block"
+                  >
+                    <div
+                      className="relative aspect-square w-full overflow-hidden rounded-xl mb-2 flex items-center justify-center"
+                      style={{ backgroundColor: "var(--surface-2)" }}
+                    >
+                      {imgUrl ? (
+                        <img
+                          src={imgUrl}
+                          alt={title}
+                          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                        />
+                      ) : (
+                        <span
+                          className="text-xs"
+                          style={{ color: "var(--muted-2)" }}
+                        >
+                          {t.noImg}
+                        </span>
+                      )}
+                    </div>
+                    <h3
+                      className="text-xs sm:text-sm font-medium line-clamp-2 mb-1"
+                      style={{ color: "var(--text)" }}
+                    >
+                      {title}
+                    </h3>
+                  </Link>
+
+                  {hasRealReviews(product) && (
+                    <div className="flex items-center gap-1 mb-2">
+                      <Star className="h-3 w-3 fill-amber-400 text-amber-400" />
+                      <span
+                        className="text-[11px] font-semibold"
+                        style={{ color: "var(--muted)" }}
+                      >
+                        {product.rating}
+                      </span>
+                      <span
+                        className="text-[10px]"
+                        style={{ color: "var(--muted-2)" }}
+                      >
+                        ({product.reviewsCount})
+                      </span>
+                    </div>
+                  )}
+                </div>
+
+                <div>
+                  <div className="flex items-baseline gap-1.5 mb-2">
+                    <span
+                      className="text-base font-extrabold"
+                      style={{ color: "var(--text)" }}
+                    >
+                      {formatPrice(product.price)}
+                    </span>
+                  </div>
+                  <AddToCartButton product={product} />
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </section>
+    </div>
   );
 }

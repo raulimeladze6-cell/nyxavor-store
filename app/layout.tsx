@@ -5,14 +5,15 @@ import "./globals.css";
 import { I18nProvider } from "@/context/I18nContext";
 import { AuthProvider } from "@/context/AuthContext";
 import { CartProvider } from "@/context/CartContext";
+import { WishlistProvider } from "@/context/WishlistContext";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import DemoBanner from "@/components/DemoBanner";
 import AuthModal from "@/components/AuthModal";
 import SocialProofPopup from "@/components/SocialProofPopup";
-import SpinWheelModal from "@/components/SpinWheelModal";
 import { SITE } from "@/data/site";
 import { Analytics } from "@vercel/analytics/react";
+import BottomNav from "../components/BottomNav";
 
 export const metadata: Metadata = {
   title: {
@@ -76,41 +77,44 @@ export default function RootLayout({
   return (
     <html lang="en" suppressHydrationWarning data-scroll-behavior="smooth">
       <head>
-        <script
-          suppressHydrationWarning
+        <Script
+          id="theme-script"
+          strategy="beforeInteractive"
           dangerouslySetInnerHTML={{
             __html: `(function(){try{var t=localStorage.getItem("nyxavor-theme");if(t!=="dark"&&t!=="comfort"&&t!=="light"){t=window.matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";}document.documentElement.setAttribute("data-theme",t);}catch(e){}})();`,
           }}
         />
       </head>
-      <body>
+      <body className="pb-16 md:pb-0">
         <I18nProvider>
           <AuthProvider>
             <CartProvider>
-              <DemoBanner />
-              <Header />
-              {children}
-              <Footer />
-              <AuthModal />
-              <SocialProofPopup />
-              <SpinWheelModal />
-              <Analytics />
-              <SpeedInsights />
+              <WishlistProvider>
+                <DemoBanner />
+                <Header />
+                <main className="min-h-screen">{children}</main>
+                <Footer />
+                <BottomNav />
+                <AuthModal />
+                <SocialProofPopup />
+                <Analytics />
+                <SpeedInsights />
 
-              {/* Crisp Live Chat */}
-              <Script id="crisp-widget" strategy="afterInteractive">
-                {`
-                  window.$crisp=[];
-                  window.CRISP_WEBSITE_ID="e724fa4f-4de8-4f02-a148-a1b276d5de18";
-                  (function(){
-                    d=document;
-                    s=d.createElement("script");
-                    s.src="https://client.crisp.chat/l.js";
-                    s.async=1;
-                    d.getElementsByTagName("head")[0].appendChild(s);
-                  })();
-                `}
-              </Script>
+                {/* Crisp Live Chat */}
+                <Script id="crisp-widget" strategy="afterInteractive">
+                  {`
+                    window.$crisp=[];
+                    window.CRISP_WEBSITE_ID="e724fa4f-4de8-4f02-a148-a1b276d5de18";
+                    (function(){
+                      d=document;
+                      s=d.createElement("script");
+                      s.src="https://client.crisp.chat/l.js";
+                      s.async=1;
+                      d.getElementsByTagName("head")[0].appendChild(s);
+                    })();
+                  `}
+                </Script>
+              </WishlistProvider>
             </CartProvider>
           </AuthProvider>
         </I18nProvider>

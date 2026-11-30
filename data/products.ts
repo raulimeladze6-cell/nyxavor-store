@@ -28,7 +28,7 @@ export type Product = {
   category: Category;
   name: Localized;
   price: number; // USD
-  oldPrice: number; // USD
+  oldPrice?: number; // USD. მიუთითე მხოლოდ რეალური ძველი ფასის დროს
   emoji: string;
   image?: string;
   description: Localized;
@@ -55,7 +55,6 @@ export const products: Product[] = [
       uk: "Бездротові навушники",
     },
     price: 22,
-    oldPrice: 33,
     emoji: "🎧",
     description: {
       en: "Bluetooth 5.3, noise reduction, 24-hour battery life with the charging case.",
@@ -94,7 +93,6 @@ export const products: Product[] = [
       uk: "Розумний годинник",
     },
     price: 48,
-    oldPrice: 66,
     emoji: "⌚",
     description: {
       en: "Heart-rate monitor, step counter, water resistant.",
@@ -133,7 +131,6 @@ export const products: Product[] = [
       uk: "Павербанк 20000mAh",
     },
     price: 18,
-    oldPrice: 26,
     emoji: "🔋",
     description: {
       en: "Fast charging, 2 USB ports and Type-C.",
@@ -172,7 +169,6 @@ export const products: Product[] = [
       uk: "Підставка для телефону",
     },
     price: 7,
-    oldPrice: 11,
     emoji: "📱",
     description: {
       en: "Adjustable angle, aluminium body, non-slip.",
@@ -188,7 +184,7 @@ export const products: Product[] = [
       ar: "زاوية قابلة للتعديل، هيكل من الألومنيوم، مانع للانزلاق.",
       pt: "Ângulo ajustável, corpo de alumínio, antiderrapante.",
       pl: "Regulowany kąt, aluminiowa obudowa, antypoślizgowa.",
-      uk: "Регульований кут, алюмінієвий корпус, нековдний.",
+      uk: "Регульований кут, алюмінієвий корпус, нековзний.",
     },
   },
   {
@@ -211,7 +207,6 @@ export const products: Product[] = [
       uk: "Світлодіодна настільна лампа",
     },
     price: 14,
-    oldPrice: 20,
     emoji: "💡",
     description: {
       en: "3 lighting modes, USB charging, eye-friendly light.",
@@ -250,7 +245,6 @@ export const products: Product[] = [
       uk: "Портативний блендер",
     },
     price: 16,
-    oldPrice: 24,
     emoji: "🥤",
     description: {
       en: "Compact USB-rechargeable blender for smoothies on the go.",
@@ -289,7 +283,6 @@ export const products: Product[] = [
       uk: "Нефритовий ролер для обличчя",
     },
     price: 8,
-    oldPrice: 13,
     emoji: "💆",
     description: {
       en: "Manual facial massage roller for a daily skincare routine.",
@@ -328,7 +321,6 @@ export const products: Product[] = [
       uk: "Сумка через плече",
     },
     price: 19,
-    oldPrice: 29,
     emoji: "👜",
     description: {
       en: "Lightweight everyday bag with an adjustable strap.",
@@ -363,11 +355,10 @@ export const products: Product[] = [
       ja: "偏光サングラス",
       ar: "نظارات شمسية مستقطبة",
       pt: "Óculos de sol polarizados",
-      pl: "Okularów przeciwsłoneczne polaryzacyjne",
+      pl: "Okulary przeciwsłoneczne polaryzacyjne",
       uk: "Поляризовані сонцезахисні окуляри",
     },
     price: 12,
-    oldPrice: 19,
     emoji: "🕶️",
     description: {
       en: "Polarized lenses with UV protection and a lightweight frame.",
@@ -406,7 +397,6 @@ export const products: Product[] = [
       uk: "Килимок для йоги",
     },
     price: 15,
-    oldPrice: 24,
     emoji: "🧘",
     description: {
       en: "Non-slip exercise mat for yoga, stretching and workouts.",
@@ -422,7 +412,7 @@ export const products: Product[] = [
       ar: "سجادة تمارين مانعة للانزلاق لليوغا والإطالة والتمارين الرياضية.",
       pt: "Tapete de exercício antiderrapante para ioga, alongamento e treinos.",
       pl: "Antypoślizgowa mata do ćwiczeń dla jogi, rozciągania i treningów.",
-      uk: "Нековдний килимок для йоги, розтяжки та тренувань.",
+      uk: "Нековзний килимок для йоги, розтяжки та тренувань.",
     },
   },
   {
@@ -445,7 +435,6 @@ export const products: Product[] = [
       uk: "Дерев'яний пазл",
     },
     price: 9,
-    oldPrice: 14,
     emoji: "🧩",
     description: {
       en: "Colorful wooden puzzle for creative play.",
@@ -484,7 +473,6 @@ export const products: Product[] = [
       uk: "Рукавичка для догляду за тваринами",
     },
     price: 8,
-    oldPrice: 12,
     emoji: "🐾",
     description: {
       en: "Gentle grooming glove for removing loose fur.",
@@ -523,7 +511,6 @@ export const products: Product[] = [
       uk: "Автомобільний зарядний пристрій",
     },
     price: 9,
-    oldPrice: 13,
     emoji: "🚗",
     description: {
       en: "Dual port, 36W fast charging.",
@@ -562,7 +549,6 @@ export const products: Product[] = [
       uk: "Портативний автомобільний пилосос",
     },
     price: 21,
-    oldPrice: 32,
     emoji: "🧹",
     description: {
       en: "Handheld cordless vacuum for the car interior.",
