@@ -3,43 +3,39 @@
 import { useState, useMemo } from "react";
 import Link from "next/link";
 import * as ProductsData from "@/data/products";
-import { useCart } from "@/context/CartContext";
+import * as homeDict from "@/i18n/homeDictionary";
+import { siteText } from "@/i18n/siteDictionary";
+import AddToCartButton from "@/components/AddToCartButton";
 import { useWishlist } from "@/context/WishlistContext";
-import {
-  Search,
-  Heart,
-  ShoppingBag,
-  SlidersHorizontal,
-  ArrowUpDown,
-} from "lucide-react";
-
-// კატეგორიების ქართული სახელები
-const CATEGORY_NAMES: Record<string, string> = {
-  electronics: "ელექტრონიკა",
-  home: "სახლი",
-  beauty: "სილამაზე",
-  fashion: "მოდა",
-  sports: "სპორტი",
-  kids: "ბავშვები",
-  pets: "შინაური ცხოველები",
-  auto: "ავტო",
-};
-
-// პროდუქტის სახელი ტექსტად (ქართული, თუ არა და ინგლისური)
-const getName = (p: any): string => {
-  if (typeof p?.name === "string") return p.name;
-  return p?.name?.ka || p?.name?.en || "პროდუქტი";
-};
+import { useI18n } from "@/context/I18nContext";
+import { Search, Heart, SlidersHorizontal, ArrowUpDown } from "lucide-react";
 
 export default function CatalogPage() {
+  const { lang, money } = useI18n() as any;
+  const { isInWishlist, toggleWishlist } = useWishlist();
+
   const [selectedCategory, setSelectedCategory] = useState("all");
   const [searchQuery, setSearchQuery] = useState("");
   const [sortBy, setSortBy] = useState<
     "default" | "price-asc" | "price-desc" | "name"
   >("default");
 
-  const { addItem } = useCart() as any;
-  const { isInWishlist, toggleWishlist } = useWishlist();
+  // ტექსტი ლექსიკონიდან (თუ ენაზე არ არის, ინგლისური)
+  const dict: any = (siteText as any)[lang] || siteText.en;
+  const tx = (key: string): string =>
+    dict[key] || (siteText.en as any)[key] || "";
+
+  // კატეგორიების სახელები არჩეულ ენაზე
+  const catNames: Record<string, string> =
+    (homeDict as any).categoryNames?.[lang] ||
+    (homeDict as any).categoryNames?.en ||
+    {};
+
+  const getText = (field: any): string => {
+    if (!field) return "";
+    if (typeof field === "string") return field;
+    return field[lang] || field.en || field.ka || "";
+  };
 
   // უსაფრთხო მასივები, რომ შეცდომა არასდროს გამოიწვიოს
   const rawProducts =
@@ -64,19 +60,14 @@ export default function CatalogPage() {
       );
     }
 
-    // 2. ძებნა
+    // 2. ძებნა (არჩეულ ენაზე და ინგლისურზე)
     if (searchQuery.trim()) {
       const q = searchQuery.toLowerCase();
       result = result.filter((p) => {
-        const nameStr =
-          typeof p?.name === "string" ? p.name : JSON.stringify(p?.name || "");
-        const descStr =
-          typeof p?.description === "string"
-            ? p.description
-            : JSON.stringify(p?.description || "");
-        return (
-          nameStr.toLowerCase().includes(q) || descStr.toLowerCase().includes(q)
-        );
+        const haystack = `${getText(p?.name)} ${p?.name?.en || ""} ${getText(
+          p?.description,
+        )}`.toLowerCase();
+        return haystack.includes(q);
       });
     }
 
@@ -86,22 +77,21 @@ export default function CatalogPage() {
     } else if (sortBy === "price-desc") {
       result.sort((a, b) => (b?.price || 0) - (a?.price || 0));
     } else if (sortBy === "name") {
-      result.sort((a, b) => getName(a).localeCompare(getName(b)));
+      result.sort((a, b) => getText(a?.name).localeCompare(getText(b?.name)));
     }
 
     return result;
-  }, [PRODUCTS, selectedCategory, searchQuery, sortBy]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [PRODUCTS, selectedCategory, searchQuery, sortBy, lang]);
 
   return (
     <main className="max-w-7xl mx-auto px-4 py-8 space-y-6 min-h-[80vh]">
       {/* HEADER & SEARCH */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-black tracking-wide">
-            პროდუქციის კატალოგი
-          </h1>
+          <h1 className="text-2xl font-black tracking-wide">{tx("catalog")}</h1>
           <p className="text-xs opacity-60 mt-1">
-            სულ ნაპოვნია {filteredProducts.length} პროდუქტი
+            {tx("productsFound")}: {filteredProducts.length}
           </p>
         </div>
 
@@ -112,7 +102,7 @@ export default function CatalogPage() {
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="მოძებნე კატალოგში..."
+            placeholder={tx("search")}
             className="w-full pl-9 pr-4 py-2.5 text-xs rounded-xl focus:outline-none focus:ring-2 focus:ring-orange-500 border transition-all"
             style={{
               backgroundColor: "var(--surface)",
@@ -143,17 +133,13 @@ export default function CatalogPage() {
                 : {}
             }
           >
-            ყველა
+            {tx("allCategories")}
           </button>
           {CATEGORIES.map((cat: any) => {
-            // კატეგორია შეიძლება იყოს ტექსტი ("pets") ან ობიექტი
             const catId: string =
               typeof cat === "string" ? cat : cat?.slug || cat?.id || "";
             if (!catId) return null;
-            const catName =
-              CATEGORY_NAMES[catId] ||
-              (typeof cat === "object" ? cat?.name : undefined) ||
-              catId;
+            const catName = catNames[catId] || catId;
             return (
               <button
                 key={catId}
@@ -184,6 +170,7 @@ export default function CatalogPage() {
           <select
             value={sortBy}
             onChange={(e: any) => setSortBy(e.target.value)}
+            aria-label={tx("sortBy")}
             className="py-1.5 px-3 text-xs font-bold rounded-xl border focus:outline-none focus:ring-2 focus:ring-orange-500 cursor-pointer"
             style={{
               backgroundColor: "var(--surface)",
@@ -191,10 +178,10 @@ export default function CatalogPage() {
               color: "var(--text)",
             }}
           >
-            <option value="default">სორტირება: ჩვეულებრივი</option>
-            <option value="price-asc">ფასი: დაბლიდან მაღლა</option>
-            <option value="price-desc">ფასი: მაღლიდან დაბლა</option>
-            <option value="name">სახელით (A-Z)</option>
+            <option value="default">{tx("sortDefault")}</option>
+            <option value="price-asc">{tx("sortPriceLow")}</option>
+            <option value="price-desc">{tx("sortPriceHigh")}</option>
+            <option value="name">{tx("sortName")}</option>
           </select>
         </div>
       </div>
@@ -209,16 +196,14 @@ export default function CatalogPage() {
           }}
         >
           <SlidersHorizontal className="w-10 h-10 mx-auto text-gray-400" />
-          <h3 className="text-base font-bold">პროდუქტი ვერ მოიძებნა</h3>
-          <p className="text-xs opacity-60">
-            სცადე სხვა საკვანძო სიტყვა ან შეცვალე ფილტრი.
-          </p>
+          <h3 className="text-base font-bold">{tx("productNotFound")}</h3>
+          <p className="text-xs opacity-60">{tx("productNotFoundDesc")}</p>
         </div>
       ) : (
         <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
           {filteredProducts.map((product: any) => {
             const slug = product?.slug || "";
-            const name = getName(product);
+            const name = getText(product?.name);
             const price = product?.price || 0;
             const emoji = product?.emoji || "📦";
             const inWishlist = isInWishlist(slug);
@@ -244,9 +229,8 @@ export default function CatalogPage() {
                   }
                   className="absolute top-3 right-3 p-2 rounded-xl transition-all z-10 hover:scale-110"
                   style={{ backgroundColor: "var(--surface-2)" }}
-                  title={
-                    inWishlist ? "სურვილებიდან ამოშლა" : "სურვილებში დამატება"
-                  }
+                  aria-label={tx("wishlist")}
+                  title={tx("wishlist")}
                 >
                   <Heart
                     className={`w-4 h-4 transition-colors ${
@@ -273,24 +257,13 @@ export default function CatalogPage() {
                   </Link>
 
                   <p className="text-sm sm:text-base font-black text-orange-500 mt-2">
-                    €{price}
+                    {money(price)}
                   </p>
                 </div>
 
-                <button
-                  onClick={() =>
-                    addItem({
-                      slug,
-                      name,
-                      price,
-                      emoji,
-                    })
-                  }
-                  className="w-full mt-3 py-2 rounded-xl bg-orange-500 hover:bg-orange-600 text-white text-xs font-bold flex items-center justify-center gap-1.5 transition active:scale-95 shadow-sm"
-                >
-                  <ShoppingBag className="w-3.5 h-3.5" />
-                  კალათაში
-                </button>
+                <div className="mt-3">
+                  <AddToCartButton product={product} />
+                </div>
               </div>
             );
           })}

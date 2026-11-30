@@ -1,34 +1,12 @@
 "use client";
 
-import { useState, useEffect } from "react";
 import Link from "next/link";
 import { Zap, TrendingUp, Star } from "lucide-react";
 import { products } from "@/data/products";
 import AddToCartButton from "@/components/AddToCartButton";
-
-const RATES: Record<string, { rate: number; symbol: string }> = {
-  GEL: { rate: 1, symbol: "₾" },
-  USD: { rate: 0.37, symbol: "$" },
-  EUR: { rate: 0.34, symbol: "€" },
-  GBP: { rate: 0.29, symbol: "£" },
-  TRY: { rate: 12.8, symbol: "₺" },
-  AED: { rate: 1.36, symbol: "AED " },
-  JPY: { rate: 55.2, symbol: "¥" },
-  CNY: { rate: 2.68, symbol: "¥" },
-  UAH: { rate: 15.3, symbol: "₴" },
-  PLN: { rate: 1.48, symbol: "zł" },
-};
+import { useI18n } from "@/context/I18nContext";
 
 const pageTranslations: Record<string, Record<string, string>> = {
-  ka: {
-    exclusive: "ახალი მაღაზია",
-    heroTitle: "ტრენდული პროდუქცია ერთ სივრცეში",
-    heroSub: "გაეცანი ჩვენს არჩევანს და შეუკვეთე ონლაინ.",
-    sale: "ფასდაკლებები",
-    saleSub: "მიმდინარე ფასდაკლებები",
-    popular: "პოპულარული პროდუქტები",
-    noImg: "სურათი არ არის",
-  },
   en: {
     exclusive: "New store",
     heroTitle: "Trending products, all in one place",
@@ -38,6 +16,24 @@ const pageTranslations: Record<string, Record<string, string>> = {
     popular: "Popular Products",
     noImg: "No Image",
   },
+  ka: {
+    exclusive: "ახალი მაღაზია",
+    heroTitle: "ტრენდული პროდუქცია ერთ სივრცეში",
+    heroSub: "გაეცანი ჩვენს არჩევანს და შეუკვეთე ონლაინ.",
+    sale: "ფასდაკლებები",
+    saleSub: "მიმდინარე ფასდაკლებები",
+    popular: "პოპულარული პროდუქტები",
+    noImg: "სურათი არ არის",
+  },
+  ru: {
+    exclusive: "Новый магазин",
+    heroTitle: "Трендовые товары в одном месте",
+    heroSub: "Выбирайте товары и заказывайте онлайн.",
+    sale: "Скидки",
+    saleSub: "Текущие скидки",
+    popular: "Популярные товары",
+    noImg: "Нет фото",
+  },
   de: {
     exclusive: "Neuer Shop",
     heroTitle: "Trendprodukte an einem Ort",
@@ -46,6 +42,24 @@ const pageTranslations: Record<string, Record<string, string>> = {
     saleSub: "Aktuelle Rabatte",
     popular: "Beliebte Produkte",
     noImg: "Kein Bild",
+  },
+  es: {
+    exclusive: "Tienda nueva",
+    heroTitle: "Productos de moda en un solo lugar",
+    heroSub: "Explora nuestra selección y compra online.",
+    sale: "Ofertas",
+    saleSub: "Descuentos actuales",
+    popular: "Productos populares",
+    noImg: "Sin imagen",
+  },
+  fr: {
+    exclusive: "Nouvelle boutique",
+    heroTitle: "Des produits tendance au même endroit",
+    heroSub: "Découvrez notre sélection et commandez en ligne.",
+    sale: "Promotions",
+    saleSub: "Remises en cours",
+    popular: "Produits populaires",
+    noImg: "Pas d'image",
   },
   ar: {
     exclusive: "متجر جديد",
@@ -59,42 +73,16 @@ const pageTranslations: Record<string, Record<string, string>> = {
 };
 
 export default function HomePage() {
-  const [currency, setCurrency] = useState("GEL");
-  const [lang, setLang] = useState("ka");
-
-  useEffect(() => {
-    const syncSettings = () => {
-      const savedCurr = localStorage.getItem("nyxavor-currency") || "GEL";
-      const savedLang = localStorage.getItem("nyxavor-lang") || "ka";
-      setCurrency(savedCurr);
-      setLang(savedLang);
-    };
-
-    syncSettings();
-    window.addEventListener("storage", syncSettings);
-    const interval = setInterval(syncSettings, 400);
-
-    return () => {
-      window.removeEventListener("storage", syncSettings);
-      clearInterval(interval);
-    };
-  }, []);
-
-  const currInfo = RATES[currency] || RATES.GEL;
-  const t = pageTranslations[lang] || pageTranslations.ka;
-
-  const formatPrice = (priceInGel: number) => {
-    const converted = priceInGel * currInfo.rate;
-    return `${currInfo.symbol}${converted.toFixed(2)}`;
-  };
+  const { lang, money } = useI18n() as any;
+  const t = pageTranslations[lang] || pageTranslations.en;
 
   const getTitle = (title: any) => {
     if (typeof title === "string") return title;
     if (typeof title === "object" && title !== null) {
       return (
         title[lang] ||
-        title.ka ||
         title.en ||
+        title.ka ||
         Object.values(title)[0] ||
         "Product"
       );
@@ -230,13 +218,13 @@ export default function HomePage() {
                     <div className="mt-2">
                       <div className="flex items-baseline gap-1.5">
                         <span className="text-sm font-extrabold text-orange-600 dark:text-orange-400">
-                          {formatPrice(product.price)}
+                          {money(product.price)}
                         </span>
                         <span
                           className="text-[11px] line-through"
                           style={{ color: "var(--muted-2)" }}
                         >
-                          {formatPrice(product.oldPrice)}
+                          {money(product.oldPrice)}
                         </span>
                       </div>
                       <div className="mt-2">
@@ -335,7 +323,7 @@ export default function HomePage() {
                       className="text-base font-extrabold"
                       style={{ color: "var(--text)" }}
                     >
-                      {formatPrice(product.price)}
+                      {money(product.price)}
                     </span>
                   </div>
                   <AddToCartButton product={product} />

@@ -1,28 +1,48 @@
 "use client";
 
+import { useState } from "react";
 import { useWishlist } from "@/context/WishlistContext";
 import { useCart } from "@/context/CartContext";
 import { useI18n } from "@/context/I18nContext";
+import { siteText } from "@/i18n/siteDictionary";
+import * as homeDict from "@/i18n/homeDictionary";
 import {
   Heart,
   ShoppingBag,
   ShieldCheck,
   Truck,
   RefreshCw,
+  Check,
 } from "lucide-react";
+
+const ADDED: Record<string, string> = {
+  en: "Added to cart!",
+  ka: "დაემატა კალათაში!",
+  ru: "Добавлено в корзину!",
+  de: "Zum Warenkorb hinzugefügt!",
+  es: "¡Añadido al carrito!",
+  fr: "Ajouté au panier !",
+  ar: "تمت الإضافة إلى السلة!",
+};
 
 export default function ProductDetails({ product }: { product: any }) {
   const { addItem } = useCart() as any;
   const { isInWishlist, toggleWishlist } = useWishlist();
-  const { lang } = useI18n() as any;
+  const { lang, money } = useI18n() as any;
+  const [added, setAdded] = useState(false);
 
   const inWishlist = isInWishlist(product.slug);
+
+  // ტექსტი ლექსიკონიდან (თუ ენაზე არ არის, ინგლისური)
+  const dict: any = (siteText as any)[lang] || siteText.en;
+  const tx = (key: string): string =>
+    dict[key] || (siteText.en as any)[key] || "";
 
   const getLocalizedText = (field: any) => {
     if (!field) return "";
     if (typeof field === "object") {
       return (
-        field[lang] || field.ka || field.en || Object.values(field)[0] || ""
+        field[lang] || field.en || field.ka || Object.values(field)[0] || ""
       );
     }
     return field;
@@ -31,10 +51,27 @@ export default function ProductDetails({ product }: { product: any }) {
   const productName = getLocalizedText(product.name);
   const productDesc = getLocalizedText(product.description);
 
+  // კატეგორიის სახელი ენის მიხედვით (თუ არ არის, სლაგი)
+  const categoryLabel =
+    (homeDict as any).categoryNames?.[lang]?.[product.category] ||
+    product.category ||
+    tx("trendingProduct");
+
+  const handleAdd = () => {
+    addItem({
+      slug: product.slug,
+      name: productName,
+      price: product.price,
+      emoji: product.emoji || "📦",
+    });
+    setAdded(true);
+    setTimeout(() => setAdded(false), 2000);
+  };
+
   return (
     <div className="max-w-6xl mx-auto px-4 py-8">
       <div className="grid grid-cols-1 md:grid-cols-2 gap-8 items-start">
-        {/* სურათი / ემოჯი (გაუმჯობესებული დიზაინით) */}
+        {/* სურათი / ემოჯი */}
         <div
           className="relative w-full h-80 sm:h-[420px] rounded-3xl flex items-center justify-center text-8xl shadow-sm border overflow-hidden group"
           style={{
@@ -42,14 +79,13 @@ export default function ProductDetails({ product }: { product: any }) {
             borderColor: "var(--line)",
           }}
         >
-          {/* ფონის მსუბუქი გრადიენტი */}
           <div className="absolute inset-0 bg-gradient-to-br from-orange-500/5 to-transparent pointer-events-none" />
 
           <span className="transition-transform duration-500 group-hover:scale-110">
             {product.emoji || "📦"}
           </span>
 
-          {/* დაგულების ღილაკი */}
+          {/* სურვილების ღილაკი */}
           <button
             onClick={() =>
               toggleWishlist({
@@ -64,7 +100,8 @@ export default function ProductDetails({ product }: { product: any }) {
               backgroundColor: "var(--surface)",
               borderColor: "var(--line)",
             }}
-            title={inWishlist ? "სურვილებიდან ამოშლა" : "სურვილებში დამატება"}
+            aria-label={tx("wishlist")}
+            title={tx("wishlist")}
           >
             <Heart
               className={`w-5 h-5 transition-colors ${
@@ -80,13 +117,13 @@ export default function ProductDetails({ product }: { product: any }) {
         <div className="space-y-6">
           <div>
             <span className="text-xs font-bold uppercase tracking-wider px-3 py-1 rounded-full bg-orange-500/10 text-orange-500">
-              {product.category || "ტრენდული პროდუქტი"}
+              {categoryLabel}
             </span>
             <h1 className="text-2xl sm:text-3xl font-black mt-3">
               {productName}
             </h1>
             <p className="text-3xl font-black text-orange-500 mt-2">
-              €{product.price}
+              {money(product.price)}
             </p>
           </div>
 
@@ -99,21 +136,27 @@ export default function ProductDetails({ product }: { product: any }) {
 
           {/* ღილაკი */}
           <button
-            onClick={() =>
-              addItem({
-                slug: product.slug,
-                name: productName,
-                price: product.price,
-                emoji: product.emoji || "📦",
-              })
-            }
-            className="w-full py-4 rounded-2xl bg-orange-500 hover:bg-orange-600 text-white font-bold text-sm flex items-center justify-center gap-2 transition shadow-lg shadow-orange-500/20 active:scale-[0.98]"
+            onClick={handleAdd}
+            className={`w-full py-4 rounded-2xl text-white font-bold text-sm flex items-center justify-center gap-2 transition shadow-lg active:scale-[0.98] ${
+              added
+                ? "bg-green-600 shadow-green-600/20"
+                : "bg-orange-500 hover:bg-orange-600 shadow-orange-500/20"
+            }`}
           >
-            <ShoppingBag className="w-5 h-5" />
-            კალათაში დამატება
+            {added ? (
+              <>
+                <Check className="w-5 h-5" />
+                {ADDED[lang] || ADDED.en}
+              </>
+            ) : (
+              <>
+                <ShoppingBag className="w-5 h-5" />
+                {tx("addToCart")}
+              </>
+            )}
           </button>
 
-          {/* უპირატესობები */}
+          {/* ინფორმაცია */}
           <div className="grid grid-cols-3 gap-3 pt-4 text-center">
             <div
               className="p-3 rounded-2xl border space-y-1"
@@ -124,7 +167,7 @@ export default function ProductDetails({ product }: { product: any }) {
             >
               <Truck className="w-5 h-5 mx-auto text-orange-500" />
               <span className="text-[10px] font-bold opacity-80 block">
-                სწრაფი მიწოდება
+                {tx("fastDelivery")}
               </span>
             </div>
             <div
@@ -136,7 +179,7 @@ export default function ProductDetails({ product }: { product: any }) {
             >
               <ShieldCheck className="w-5 h-5 mx-auto text-orange-500" />
               <span className="text-[10px] font-bold opacity-80 block">
-                გარანტია
+                {tx("guarantee")}
               </span>
             </div>
             <div
@@ -148,7 +191,7 @@ export default function ProductDetails({ product }: { product: any }) {
             >
               <RefreshCw className="w-5 h-5 mx-auto text-orange-500" />
               <span className="text-[10px] font-bold opacity-80 block">
-                დაბრუნება
+                {tx("returnsInfo")}
               </span>
             </div>
           </div>
