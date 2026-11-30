@@ -36,6 +36,12 @@ export default function Header() {
   const { lang } = useI18n() as any;
   const t: any = (siteText as any)[lang] || siteText.en;
 
+  const iconBtn = "relative p-2 sm:p-2.5 rounded-xl transition shrink-0";
+  const iconStyle = {
+    backgroundColor: "var(--surface-2)",
+    color: "var(--text)",
+  };
+
   return (
     <>
       <header
@@ -45,19 +51,19 @@ export default function Header() {
           borderColor: "var(--line)",
         }}
       >
-        <div className="max-w-7xl mx-auto px-4 h-16 flex items-center justify-between gap-4">
+        <div className="max-w-7xl mx-auto px-3 sm:px-4 py-2 md:py-0 md:h-16 flex flex-wrap md:flex-nowrap items-center justify-between gap-x-2 gap-y-2 md:gap-4">
           {/* LOGO */}
-          <Link href="/" className="flex items-center gap-2">
-            <span className="text-xl font-black tracking-wider text-orange-600 dark:text-orange-500 uppercase">
+          <Link href="/" className="flex items-center gap-1.5 shrink-0">
+            <span className="text-lg sm:text-xl font-black tracking-wider text-orange-600 dark:text-orange-500 uppercase">
               NYXAVOR
             </span>
-            <span className="text-[10px] bg-orange-500 text-white font-bold px-1.5 py-0.5 rounded tracking-wide uppercase">
+            <span className="text-[9px] sm:text-[10px] bg-orange-500 text-white font-bold px-1.5 py-0.5 rounded tracking-wide uppercase">
               STORE
             </span>
           </Link>
 
-          {/* SEARCH BAR */}
-          <div className="flex-1 max-w-md mx-2">
+          {/* SEARCH BAR (ტელეფონზე ცალკე რიგში) */}
+          <div className="order-last md:order-none w-full md:w-auto md:flex-1 md:max-w-md md:mx-2">
             <div className="relative">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
               <input
@@ -73,39 +79,47 @@ export default function Header() {
           </div>
 
           {/* ACTIONS */}
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
             {/* USER PROFILE */}
             {user ? (
-              <div className="hidden sm:flex items-center gap-2">
+              <>
+                {/* დესკტოპი / დიდი ეკრანი */}
+                <div className="hidden sm:flex items-center gap-2">
+                  <Link
+                    href="/profile"
+                    className="flex items-center gap-1.5 py-1.5 px-3 rounded-xl text-xs font-semibold hover:opacity-80 transition"
+                    style={iconStyle}
+                  >
+                    <User className="w-4 h-4 text-orange-500" />
+                    <span className="max-w-[120px] truncate">
+                      {user.email || user.name || "პროფილი"}
+                    </span>
+                  </Link>
+                  <button
+                    onClick={() => auth.signOut()}
+                    aria-label="გასვლა"
+                    className="p-2 rounded-xl transition hover:bg-red-500/10 hover:text-red-500"
+                    style={iconStyle}
+                  >
+                    <LogOut className="w-4 h-4" />
+                  </button>
+                </div>
+
+                {/* ტელეფონი: მხოლოდ ხატულა */}
                 <Link
                   href="/profile"
-                  className="flex items-center gap-1.5 py-1.5 px-3 rounded-xl text-xs font-semibold hover:opacity-80 transition"
-                  style={{
-                    backgroundColor: "var(--surface-2)",
-                    color: "var(--text)",
-                  }}
+                  aria-label="პროფილი"
+                  className={`sm:hidden ${iconBtn}`}
+                  style={iconStyle}
                 >
-                  <User className="w-4 h-4 text-orange-500" />
-                  <span className="max-w-[120px] truncate">
-                    {user.email || user.name || "პროფილი"}
-                  </span>
+                  <User className="w-5 h-5 text-orange-500" />
                 </Link>
-                <button
-                  onClick={() => auth.signOut()}
-                  aria-label="გასვლა"
-                  className="p-2 rounded-xl transition hover:bg-red-500/10 hover:text-red-500"
-                  style={{
-                    backgroundColor: "var(--surface-2)",
-                    color: "var(--text)",
-                  }}
-                >
-                  <LogOut className="w-4 h-4" />
-                </button>
-              </div>
+              </>
             ) : (
               <button
                 onClick={() => auth.openAuth("login")}
-                className="flex items-center gap-1.5 py-2 px-3 rounded-xl transition text-xs font-bold bg-orange-500 hover:bg-orange-600 text-white shadow-sm"
+                aria-label="შესვლა"
+                className="flex items-center gap-1.5 py-2 px-2.5 sm:px-3 rounded-xl transition text-xs font-bold bg-orange-500 hover:bg-orange-600 text-white shadow-sm shrink-0"
               >
                 <User className="w-4 h-4" />
                 <span className="hidden sm:inline">შესვლა / რეგისტრაცია</span>
@@ -115,11 +129,8 @@ export default function Header() {
             {/* WISHLIST BUTTON */}
             <Link
               href="/wishlist"
-              className="relative p-2.5 rounded-xl transition"
-              style={{
-                backgroundColor: "var(--surface-2)",
-                color: "var(--text)",
-              }}
+              className={iconBtn}
+              style={iconStyle}
               title="სურვილების სია"
             >
               <Heart className="w-5 h-5 text-red-500" />
@@ -134,11 +145,8 @@ export default function Header() {
             <button
               onClick={() => setIsSettingsOpen(true)}
               aria-label="Settings"
-              className="p-2.5 rounded-xl transition"
-              style={{
-                backgroundColor: "var(--surface-2)",
-                color: "var(--text)",
-              }}
+              className={iconBtn}
+              style={iconStyle}
             >
               <Settings className="w-5 h-5" />
             </button>
@@ -146,7 +154,8 @@ export default function Header() {
             {/* CART */}
             <Link
               href="/cart"
-              className="relative p-2.5 rounded-xl bg-orange-500 text-white hover:bg-orange-600 transition shadow-sm"
+              aria-label="Cart"
+              className="relative p-2 sm:p-2.5 rounded-xl bg-orange-500 text-white hover:bg-orange-600 transition shadow-sm shrink-0"
             >
               <ShoppingBag className="w-5 h-5" />
               {totalItems > 0 && (
@@ -191,8 +200,6 @@ export default function Header() {
         open={isSettingsOpen}
         onClose={() => setIsSettingsOpen(false)}
       />
-
-      <AuthModal />
     </>
   );
 }

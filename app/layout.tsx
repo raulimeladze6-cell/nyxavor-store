@@ -10,10 +10,9 @@ import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import DemoBanner from "@/components/DemoBanner";
 import AuthModal from "@/components/AuthModal";
-import SocialProofPopup from "@/components/SocialProofPopup";
 import { SITE } from "@/data/site";
 import { Analytics } from "@vercel/analytics/react";
-import BottomNav from "../components/BottomNav";
+import BottomNav from "@/components/BottomNav";
 
 export const metadata: Metadata = {
   title: {
@@ -96,7 +95,6 @@ export default function RootLayout({
                 <Footer />
                 <BottomNav />
                 <AuthModal />
-                <SocialProofPopup />
                 <Analytics />
                 <SpeedInsights />
 
