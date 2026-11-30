@@ -13,6 +13,24 @@ import {
   ArrowUpDown,
 } from "lucide-react";
 
+// კატეგორიების ქართული სახელები
+const CATEGORY_NAMES: Record<string, string> = {
+  electronics: "ელექტრონიკა",
+  home: "სახლი",
+  beauty: "სილამაზე",
+  fashion: "მოდა",
+  sports: "სპორტი",
+  kids: "ბავშვები",
+  pets: "შინაური ცხოველები",
+  auto: "ავტო",
+};
+
+// პროდუქტის სახელი ტექსტად (ქართული, თუ არა და ინგლისური)
+const getName = (p: any): string => {
+  if (typeof p?.name === "string") return p.name;
+  return p?.name?.ka || p?.name?.en || "პროდუქტი";
+};
+
 export default function CatalogPage() {
   const [selectedCategory, setSelectedCategory] = useState("all");
   const [searchQuery, setSearchQuery] = useState("");
@@ -68,11 +86,7 @@ export default function CatalogPage() {
     } else if (sortBy === "price-desc") {
       result.sort((a, b) => (b?.price || 0) - (a?.price || 0));
     } else if (sortBy === "name") {
-      result.sort((a, b) => {
-        const nameA = typeof a?.name === "string" ? a.name : "";
-        const nameB = typeof b?.name === "string" ? b.name : "";
-        return nameA.localeCompare(nameB);
-      });
+      result.sort((a, b) => getName(a).localeCompare(getName(b)));
     }
 
     return result;
@@ -114,7 +128,7 @@ export default function CatalogPage() {
         className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t"
         style={{ borderColor: "var(--line)" }}
       >
-        {/* CATEGories BUTTONS */}
+        {/* CATEGORY BUTTONS */}
         <div className="flex items-center gap-2 overflow-x-auto pb-2 scrollbar-none max-w-full">
           <button
             onClick={() => setSelectedCategory("all")}
@@ -132,8 +146,14 @@ export default function CatalogPage() {
             ყველა
           </button>
           {CATEGORIES.map((cat: any) => {
-            const catId = cat?.slug || cat?.id;
-            const catName = cat?.name || "კატეგორია";
+            // კატეგორია შეიძლება იყოს ტექსტი ("pets") ან ობიექტი
+            const catId: string =
+              typeof cat === "string" ? cat : cat?.slug || cat?.id || "";
+            if (!catId) return null;
+            const catName =
+              CATEGORY_NAMES[catId] ||
+              (typeof cat === "object" ? cat?.name : undefined) ||
+              catId;
             return (
               <button
                 key={catId}
@@ -198,10 +218,7 @@ export default function CatalogPage() {
         <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
           {filteredProducts.map((product: any) => {
             const slug = product?.slug || "";
-            const name =
-              typeof product?.name === "string"
-                ? product.name
-                : product?.name?.ka || product?.name?.en || "პროდუქტი";
+            const name = getName(product);
             const price = product?.price || 0;
             const emoji = product?.emoji || "📦";
             const inWishlist = isInWishlist(slug);
