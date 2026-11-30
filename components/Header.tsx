@@ -178,19 +178,6 @@ export default function Header() {
             {t.catalog || "კატეგორია"}
           </Link>
           <Link
-            href="/wheel"
-            className="text-xs font-bold tracking-wider text-orange-500 hover:opacity-80 transition-colors flex items-center gap-1"
-          >
-            <span>ბორბლის დატრიალება 🎁</span>
-          </Link>
-          <Link
-            href="/flash-sale"
-            className="text-xs font-bold tracking-wider hover:text-orange-500 transition-colors"
-            style={{ color: "var(--text)" }}
-          >
-            {t.flashSale || "ფასდაკლებები 🔥"}
-          </Link>
-          <Link
             href="/contact"
             className="text-xs font-bold tracking-wider hover:text-orange-500 transition-colors"
             style={{ color: "var(--text)" }}
