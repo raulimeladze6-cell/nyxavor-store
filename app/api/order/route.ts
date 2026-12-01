@@ -70,32 +70,33 @@ export async function POST(req: Request) {
 
   const orderId = "NX-" + Date.now().toString(36).toUpperCase();
 
-  // 1. შეკვეთის და პროდუქტების ჩწერა Supabase ბაზაში
+  // 1. შეკვეთის ჩაწერა Supabase ბაზაში (მხოლოდ სერვერის გასაღებით)
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const supabaseKey =
-    process.env.SUPABASE_SERVICE_ROLE_KEY ||
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
 
-  if (supabaseUrl && supabaseKey) {
-    const supabase = createClient(supabaseUrl, supabaseKey);
-    const { error: dbError } = await supabase.from("orders").insert([
-      {
-        user_id: userId || null,
-        customer_name: name,
-        email: email,
-        phone: phone,
-        address: `${address}, ${city}, ${postal}, ${country}`,
-        notes: notes,
-        total_amount: total,
-        status: "pending",
-        items: verifiedItems, // <--- აი აქ ემატება პროდუქტები jsonb სვეტში!
-      },
-    ]);
+  if (!supabaseUrl || !serviceKey) {
+    console.error("Supabase server key is not configured");
+    return NextResponse.json({ error: "server_error" }, { status: 500 });
+  }
 
-    if (dbError) {
-      console.error("--- SUPABASE DB INSERT ERROR ---", dbError);
-      return NextResponse.json({ error: dbError.message }, { status: 500 });
-    }
+  const supabase = createClient(supabaseUrl, serviceKey);
+  const { error: dbError } = await supabase.from("orders").insert([
+    {
+      user_id: userId || null,
+      customer_name: name,
+      email: email,
+      phone: phone,
+      address: `${address}, ${city}, ${postal}, ${country}`,
+      notes: notes,
+      total_amount: total,
+      status: "pending",
+      items: verifiedItems,
+    },
+  ]);
+
+  if (dbError) {
+    console.error("--- SUPABASE DB INSERT ERROR ---", dbError);
+    return NextResponse.json({ error: "server_error" }, { status: 500 });
   }
 
   // 2. ელფოსტის გაგზავნა Resend-ით
