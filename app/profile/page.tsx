@@ -6,6 +6,7 @@ import { useAuth } from "@/context/AuthContext";
 import { useI18n } from "@/context/I18nContext";
 import { useCart } from "@/context/CartContext";
 import { createClient } from "@/utils/supabase/client";
+import { products } from "@/data/products";
 import Link from "next/link";
 
 type Order = {
@@ -30,6 +31,34 @@ type Coupon = {
   title: string;
   active: boolean;
 };
+
+// სტატუსს ცვლის სერვერი; წარმატების შემთხვევაში აბრუნებს ახალ სტატუსს
+async function changeOrderStatus(
+  orderId: string,
+  action: "cancel" | "confirm_delivery",
+): Promise<string | null> {
+  try {
+    const supabase = createClient();
+    const { data } = await supabase.auth.getSession();
+    const token = data.session?.access_token;
+    if (!token) return null;
+
+    const res = await fetch("/api/order/status", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify({ orderId, action }),
+    });
+    if (!res.ok) return null;
+
+    const json = await res.json();
+    return typeof json.status === "string" ? json.status : null;
+  } catch {
+    return null;
+  }
+}
 
 export default function ProfilePage() {
   const router = useRouter();
@@ -95,11 +124,13 @@ export default function ProfilePage() {
       order.items.forEach((item) => {
         const itemSlug =
           item.slug || item.name.toLowerCase().replace(/\s+/g, "-");
+        // ფასი მიმდინარე კატალოგიდან, არა ძველი შეკვეთიდან
+        const current = products.find((p) => p.slug === itemSlug);
         for (let i = 0; i < (item.quantity || 1); i++) {
           addItem({
             slug: itemSlug,
             name: item.name,
-            price: item.price,
+            price: current ? current.price : item.price,
             emoji: item.emoji || "📦",
           });
         }
@@ -109,57 +140,35 @@ export default function ProfilePage() {
     router.push("/cart");
   };
 
+  const applyNewStatus = (orderId: string, newStatus: string) => {
+    setOrders((prev) =>
+      prev.map((o) => (o.id === orderId ? { ...o, status: newStatus } : o)),
+    );
+    setSelectedOrder((prev) =>
+      prev && prev.id === orderId ? { ...prev, status: newStatus } : prev,
+    );
+  };
+
   const handleCancelOrder = async (orderId: string) => {
     setCancelling(true);
-    const supabase = createClient();
-    const { error } = await supabase
-      .from("orders")
-      .update({ status: "cancelled" })
-      .eq("id", orderId);
-
-    if (!error) {
-      setOrders((prev) =>
-        prev.map((o) => (o.id === orderId ? { ...o, status: "cancelled" } : o)),
-      );
-      if (selectedOrder) {
-        setSelectedOrder({ ...selectedOrder, status: "cancelled" });
-      }
+    const newStatus = await changeOrderStatus(orderId, "cancel");
+    if (newStatus) {
+      applyNewStatus(orderId, newStatus);
+    } else {
+      window.alert("Error. Please try again.");
     }
     setCancelling(false);
   };
 
   const handleConfirmDelivery = async (orderId: string) => {
     setConfirmingDelivery(true);
-    const supabase = createClient();
-    const { error } = await supabase
-      .from("orders")
-      .update({ status: "completed" })
-      .eq("id", orderId);
-
-    if (!error) {
-      setOrders((prev) =>
-        prev.map((o) => (o.id === orderId ? { ...o, status: "completed" } : o)),
-      );
-      if (selectedOrder) {
-        setSelectedOrder({ ...selectedOrder, status: "completed" });
-      }
+    const newStatus = await changeOrderStatus(orderId, "confirm_delivery");
+    if (newStatus) {
+      applyNewStatus(orderId, newStatus);
+    } else {
+      window.alert("Error. Please try again.");
     }
     setConfirmingDelivery(false);
-  };
-
-  const getEstimatedDelivery = (createdAt: string) => {
-    const startDate = new Date(createdAt);
-    const endDate = new Date(createdAt);
-    startDate.setDate(startDate.getDate() + 3);
-    endDate.setDate(endDate.getDate() + 5);
-
-    return `${startDate.toLocaleDateString(undefined, {
-      month: "short",
-      day: "numeric",
-    })} - ${endDate.toLocaleDateString(undefined, {
-      month: "short",
-      day: "numeric",
-    })}`;
   };
 
   const getStatusBadge = (statusStr: string) => {
@@ -228,12 +237,6 @@ export default function ProfilePage() {
           <p className="text-xs font-bold text-gray-700 dark:text-gray-300 uppercase tracking-wider">
             {t("trackingTitle")}
           </p>
-          <span className="text-xs text-pink-600 dark:text-pink-400 font-semibold">
-            {t("estimatedDelivery")}{" "}
-            {selectedOrder
-              ? getEstimatedDelivery(selectedOrder.created_at)
-              : ""}
-          </span>
         </div>
 
         <div className="relative flex items-center justify-between px-2 pt-2">
@@ -530,8 +533,7 @@ export default function ProfilePage() {
                 🔄 {t("buyAgain")}
               </button>
 
-              {(selectedOrder.status?.toLowerCase() === "pending" ||
-                selectedOrder.status?.toLowerCase() === "processing") && (
+              {selectedOrder.status?.toLowerCase() === "pending" && (
                 <button
                   onClick={() => handleCancelOrder(selectedOrder.id)}
                   disabled={cancelling}
