@@ -93,6 +93,62 @@ const PHONE_CODES = [
   { code: "+7", country: "Kazakhstan", flag: "🇰🇿" },
 ];
 
+// წესებზე თანხმობის ტექსტი ენის მიხედვით
+const CONSENT: Record<
+  string,
+  { pre: string; terms: string; mid: string; privacy: string; post: string }
+> = {
+  en: {
+    pre: "I agree to the ",
+    terms: "Terms of Service",
+    mid: " and ",
+    privacy: "Privacy Policy",
+    post: ".",
+  },
+  ka: {
+    pre: "ვეთანხმები ",
+    terms: "გამოყენების წესებს",
+    mid: " და ",
+    privacy: "კონფიდენციალურობის პოლიტიკას",
+    post: ".",
+  },
+  ru: {
+    pre: "Я принимаю ",
+    terms: "Условия использования",
+    mid: " и ",
+    privacy: "Политику конфиденциальности",
+    post: ".",
+  },
+  de: {
+    pre: "Ich stimme den ",
+    terms: "Nutzungsbedingungen",
+    mid: " und der ",
+    privacy: "Datenschutzerklärung",
+    post: " zu.",
+  },
+  es: {
+    pre: "Acepto los ",
+    terms: "Términos de servicio",
+    mid: " y la ",
+    privacy: "Política de privacidad",
+    post: ".",
+  },
+  fr: {
+    pre: "J'accepte les ",
+    terms: "Conditions d'utilisation",
+    mid: " et la ",
+    privacy: "Politique de confidentialité",
+    post: ".",
+  },
+  ar: {
+    pre: "أوافق على ",
+    terms: "شروط الخدمة",
+    mid: " و",
+    privacy: "سياسة الخصوصية",
+    post: ".",
+  },
+};
+
 const inputClass =
   "w-full rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-900 px-3 py-2 text-sm text-gray-900 dark:text-white focus:border-pink-500 focus:outline-none focus:ring-1 focus:ring-pink-500 transition";
 
@@ -106,13 +162,14 @@ export default function CheckoutPage() {
 
   const [status, setStatus] = useState<Status>("idle");
   const [orderId, setOrderId] = useState("");
-  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("card");
+  const paymentMethod: PaymentMethod = "card";
 
   const [phonePrefix, setPhonePrefix] = useState("+1");
   const [customPhonePrefix, setCustomPhonePrefix] = useState("");
 
   const [selectedCountry, setSelectedCountry] = useState("");
-  const [customCountry, setCustomCountry] = useState("");
+
+  const consent = CONSENT[lang] || CONSENT.en;
 
   const regionNames = new Intl.DisplayNames([lang], { type: "region" });
   const countries = COUNTRY_CODES.map((code) => ({
@@ -185,10 +242,8 @@ export default function CheckoutPage() {
 
     const form = new FormData(e.currentTarget);
     const finalPrefix =
-      phonePrefix === "OTHER" ? customPhonePrefix : phonePrefix;
+      phonePrefix === "OTHER" ? customPhonePrefix.trim() : phonePrefix;
     const fullPhone = `${finalPrefix} ${form.get("phone")}`;
-    const finalCountry =
-      selectedCountry === "OTHER" ? customCountry : selectedCountry;
 
     try {
       const res = await fetch("/api/order", {
@@ -200,11 +255,12 @@ export default function CheckoutPage() {
           name: form.get("name"),
           email: form.get("email"),
           phone: fullPhone,
-          country: finalCountry,
+          country: selectedCountry,
           city: form.get("city"),
           postal: form.get("postal"),
           address: form.get("address"),
           notes: form.get("notes"),
+          website: form.get("website"),
           paymentMethod,
           lang,
           currency,
@@ -234,6 +290,7 @@ export default function CheckoutPage() {
       </h1>
 
       <form onSubmit={handleSubmit} className="grid gap-6 lg:grid-cols-3">
+        {/* ბოტებისგან დამალული ველი */}
         <input
           name="website"
           tabIndex={-1}
@@ -297,6 +354,18 @@ export default function CheckoutPage() {
                         🌐 Other (+...)
                       </option>
                     </select>
+
+                    {phonePrefix === "OTHER" && (
+                      <input
+                        type="text"
+                        required
+                        value={customPhonePrefix}
+                        onChange={(e) => setCustomPhonePrefix(e.target.value)}
+                        placeholder="+000"
+                        aria-label="Phone country code"
+                        className={`${inputClass} max-w-[90px]`}
+                      />
+                    )}
 
                     <input
                       name="phone"
@@ -416,10 +485,39 @@ export default function CheckoutPage() {
             </span>
           </div>
 
+          {/* თანხმობა წესებზე */}
+          <label className="mt-4 flex items-start gap-2 text-xs text-gray-700 dark:text-gray-300">
+            <input
+              type="checkbox"
+              name="consent"
+              required
+              className="mt-0.5 h-4 w-4 shrink-0 accent-pink-600"
+            />
+            <span>
+              {consent.pre}
+              <Link
+                href="/info/terms"
+                target="_blank"
+                className="underline hover:text-pink-600"
+              >
+                {consent.terms}
+              </Link>
+              {consent.mid}
+              <Link
+                href="/info/privacy"
+                target="_blank"
+                className="underline hover:text-pink-600"
+              >
+                {consent.privacy}
+              </Link>
+              {consent.post}
+            </span>
+          </label>
+
           <button
             type="submit"
             disabled={status === "sending"}
-            className="mt-5 flex w-full items-center justify-center gap-2 rounded-full bg-gradient-to-r from-pink-500 to-orange-500 px-6 py-3.5 font-bold text-white shadow-lg transition hover:opacity-95"
+            className="mt-5 flex w-full items-center justify-center gap-2 rounded-full bg-gradient-to-r from-pink-500 to-orange-500 px-6 py-3.5 font-bold text-white shadow-lg transition hover:opacity-95 disabled:opacity-60"
           >
             {status === "sending" ? (
               <span>{t("sending")}</span>

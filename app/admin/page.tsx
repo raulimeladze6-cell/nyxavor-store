@@ -1,10 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { useAuth } from "@/context/AuthContext";
-import { useI18n } from "@/context/I18nContext";
-import { createClient } from "@/utils/supabase/client";
+import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
+import { useI18n } from "@/context/I18nContext";
 
 type Order = {
   id: string;
@@ -24,60 +22,91 @@ type Order = {
   }>;
 };
 
+const TOKEN_KEY = "nyxavor-admin-token";
+const STATUSES = ["pending", "processing", "shipped", "completed", "cancelled"];
+
 export default function AdminPage() {
-  const { user } = useAuth();
   const { money } = useI18n();
+  const [token, setToken] = useState("");
+  const [tokenInput, setTokenInput] = useState("");
+  const [authError, setAuthError] = useState("");
   const [orders, setOrders] = useState<Order[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(false);
   const [selectedOrder, setSelectedOrder] = useState<Order | null>(null);
 
-  const fetchOrders = async () => {
-    try {
-      const res = await fetch("/api/admin/orders");
-      const data = await res.json();
-      if (data.orders) {
-        setOrders(data.orders);
-      }
-    } catch (err) {
-      console.error(err);
-    } finally {
-      setLoading(false);
-    }
-  };
-
+  // შენახული ტოკენი (მხოლოდ ამ ბრაუზერის ჩანართისთვის)
   useEffect(() => {
-    fetchOrders();
-
-    const supabase = createClient();
-    const channel = supabase
-      .channel("admin-orders-realtime")
-      .on(
-        "postgres_changes",
-        { event: "*", schema: "public", table: "orders" },
-        (payload: any) => {
-          if (payload.eventType === "INSERT") {
-            setOrders((prev) => [payload.new as Order, ...prev]);
-          } else if (payload.eventType === "UPDATE") {
-            setOrders((prev) =>
-              prev.map((o) =>
-                o.id === payload.new.id ? (payload.new as Order) : o,
-              ),
-            );
-          }
-        },
-      )
-      .subscribe();
-
-    return () => {
-      supabase.removeChannel(channel);
-    };
+    try {
+      const saved = sessionStorage.getItem(TOKEN_KEY);
+      if (saved) setToken(saved);
+    } catch {}
   }, []);
+
+  const logout = useCallback(() => {
+    setToken("");
+    setOrders([]);
+    try {
+      sessionStorage.removeItem(TOKEN_KEY);
+    } catch {}
+  }, []);
+
+  const fetchOrders = useCallback(
+    async (tk: string) => {
+      if (!tk) return;
+      setLoading(true);
+      try {
+        const res = await fetch("/api/admin/orders", {
+          headers: { Authorization: `Bearer ${tk}` },
+        });
+        if (res.status === 401) {
+          logout();
+          setAuthError("არასწორი ტოკენი");
+          return;
+        }
+        const data = await res.json();
+        if (Array.isArray(data.orders)) {
+          setOrders(data.orders);
+          setAuthError("");
+        } else if (data.error) {
+          setAuthError(String(data.error));
+        }
+      } catch (err) {
+        console.error(err);
+      } finally {
+        setLoading(false);
+      }
+    },
+    [logout],
+  );
+
+  // შეკვეთების ჩატვირთვა და ავტომატური განახლება ყოველ 30 წამში
+  useEffect(() => {
+    if (!token) return;
+    fetchOrders(token);
+    const id = setInterval(() => fetchOrders(token), 30000);
+    return () => clearInterval(id);
+  }, [token, fetchOrders]);
+
+  const handleLogin = (e: React.FormEvent) => {
+    e.preventDefault();
+    const value = tokenInput.trim();
+    if (!value) return;
+    setAuthError("");
+    setToken(value);
+    setTokenInput("");
+    try {
+      sessionStorage.setItem(TOKEN_KEY, value);
+    } catch {}
+  };
 
   const updateStatus = async (orderId: string, newStatus: string) => {
     try {
       const res = await fetch("/api/admin/orders", {
         method: "PATCH",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
         body: JSON.stringify({ orderId, status: newStatus }),
       });
       if (res.ok) {
@@ -87,43 +116,80 @@ export default function AdminPage() {
         if (selectedOrder && selectedOrder.id === orderId) {
           setSelectedOrder({ ...selectedOrder, status: newStatus });
         }
+      } else if (res.status === 401) {
+        logout();
+        setAuthError("არასწორი ტოკენი");
       }
     } catch (err) {
       console.error(err);
     }
   };
 
-  if (!user) {
+  // შესვლის ფორმა
+  if (!token) {
     return (
-      <main className="mx-auto max-w-xl px-4 py-16 text-center text-white">
-        <h1 className="text-2xl font-bold">
-          ადმინ პანელში შესასვლელად საჭიროა ავტორიზაცია
-        </h1>
+      <main className="mx-auto max-w-md px-4 py-16 text-center">
+        <h1 className="text-2xl font-bold">ადმინ პანელი</h1>
+        <p className="mt-2 text-sm opacity-70">
+          შეიყვანე ადმინისტრატორის ტოკენი
+        </p>
+        <form onSubmit={handleLogin} className="mt-6 space-y-3">
+          <input
+            type="password"
+            value={tokenInput}
+            onChange={(e) => setTokenInput(e.target.value)}
+            autoComplete="off"
+            placeholder="ADMIN_TOKEN"
+            className="w-full rounded-xl border px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-orange-500"
+            style={{
+              backgroundColor: "var(--surface)",
+              borderColor: "var(--line)",
+              color: "var(--text)",
+            }}
+          />
+          {authError && (
+            <p className="text-sm font-semibold text-red-500">{authError}</p>
+          )}
+          <button
+            type="submit"
+            className="w-full rounded-xl bg-orange-500 py-3 font-bold text-white hover:bg-orange-600 transition"
+          >
+            შესვლა
+          </button>
+        </form>
         <Link
           href="/"
-          className="mt-6 inline-block rounded-full bg-pink-500 px-6 py-3 font-bold text-white"
+          className="mt-6 inline-block text-sm opacity-70 hover:opacity-100"
         >
-          მთავარ გვერდზე დაბრუნება
+          ← მთავარ გვერდზე დაბრუნება
         </Link>
       </main>
     );
   }
 
   return (
-    <main className="mx-auto max-w-6xl px-4 py-8 text-white">
-      <div className="flex justify-between items-center mb-8">
+    <main className="mx-auto my-6 max-w-6xl rounded-2xl bg-gray-950 px-4 py-8 text-white">
+      <div className="flex justify-between items-center mb-8 gap-3 flex-wrap">
         <h1 className="text-3xl font-extrabold text-pink-400">
           ადმინ პანელი - შეკვეთები
         </h1>
-        <Link
-          href="/profile"
-          className="text-sm bg-gray-800 px-4 py-2 rounded-xl hover:bg-gray-700 transition"
-        >
-          პროფილში დაბრუნება →
-        </Link>
+        <div className="flex gap-2">
+          <button
+            onClick={() => fetchOrders(token)}
+            className="text-sm bg-gray-800 px-4 py-2 rounded-xl hover:bg-gray-700 transition"
+          >
+            განახლება
+          </button>
+          <button
+            onClick={logout}
+            className="text-sm bg-gray-800 px-4 py-2 rounded-xl hover:bg-gray-700 transition"
+          >
+            გასვლა
+          </button>
+        </div>
       </div>
 
-      {loading ? (
+      {loading && orders.length === 0 ? (
         <p className="text-gray-400">იტვირთება...</p>
       ) : orders.length === 0 ? (
         <p className="text-gray-400">შეკვეთები ჯერ არ არის.</p>
@@ -144,7 +210,7 @@ export default function AdminPage() {
               {orders.map((order) => (
                 <tr key={order.id} className="hover:bg-gray-800/40 transition">
                   <td className="p-4 font-mono text-xs text-pink-400">
-                    #{order.id.slice(0, 8)}
+                    #{String(order.id).slice(0, 8)}
                   </td>
                   <td className="p-4">
                     <div className="font-semibold text-gray-200">
@@ -161,10 +227,11 @@ export default function AdminPage() {
                       onChange={(e) => updateStatus(order.id, e.target.value)}
                       className="bg-gray-800 border border-gray-700 rounded-lg px-2 py-1 text-sm text-yellow-400 font-semibold focus:outline-none cursor-pointer"
                     >
-                      <option value="pending">pending</option>
-                      <option value="processing">processing</option>
-                      <option value="completed">completed</option>
-                      <option value="cancelled">cancelled</option>
+                      {STATUSES.map((s) => (
+                        <option key={s} value={s}>
+                          {s}
+                        </option>
+                      ))}
                     </select>
                   </td>
                   <td className="p-4 text-xs text-gray-400">
