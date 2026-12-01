@@ -37,6 +37,12 @@ export default function CatalogPage() {
     return field[lang] || field.en || field.ka || "";
   };
 
+  // პროდუქტის პირველი ფოტო (თუ არის)
+  const firstImage = (p: any): string => {
+    if (Array.isArray(p?.images) && p.images.length > 0) return p.images[0];
+    return p?.image || "";
+  };
+
   // უსაფრთხო მასივები, რომ შეცდომა არასდროს გამოიწვიოს
   const rawProducts =
     (ProductsData as any).PRODUCTS ||
@@ -206,6 +212,7 @@ export default function CatalogPage() {
             const name = getText(product?.name);
             const price = product?.price || 0;
             const emoji = product?.emoji || "📦";
+            const img = firstImage(product);
             const inWishlist = isInWishlist(slug);
 
             return (
@@ -242,12 +249,26 @@ export default function CatalogPage() {
                 </button>
 
                 <div>
-                  <div
-                    className="w-full h-32 sm:h-40 rounded-xl flex items-center justify-center text-5xl mb-3 transition-transform group-hover:scale-105"
-                    style={{ backgroundColor: "var(--surface-2)" }}
-                  >
-                    {emoji}
-                  </div>
+                  <Link href={`/product/${slug}`} className="block">
+                    <div
+                      className="w-full h-32 sm:h-40 rounded-xl flex items-center justify-center text-5xl mb-3 overflow-hidden"
+                      style={{ backgroundColor: "var(--surface-2)" }}
+                    >
+                      {img ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img
+                          src={img}
+                          alt={name}
+                          loading="lazy"
+                          className="w-full h-full object-cover transition-transform group-hover:scale-105"
+                        />
+                      ) : (
+                        <span className="transition-transform group-hover:scale-105">
+                          {emoji}
+                        </span>
+                      )}
+                    </div>
+                  </Link>
 
                   <Link
                     href={`/product/${slug}`}

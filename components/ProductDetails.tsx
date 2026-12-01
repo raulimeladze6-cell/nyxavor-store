@@ -30,6 +30,7 @@ export default function ProductDetails({ product }: { product: any }) {
   const { isInWishlist, toggleWishlist } = useWishlist();
   const { lang, money } = useI18n() as any;
   const [added, setAdded] = useState(false);
+  const [activeImg, setActiveImg] = useState(0);
 
   const inWishlist = isInWishlist(product.slug);
 
@@ -51,7 +52,16 @@ export default function ProductDetails({ product }: { product: any }) {
   const productName = getLocalizedText(product.name);
   const productDesc = getLocalizedText(product.description);
 
-  // კატეგორიის სახელი ენის მიხედვით (თუ არ არის, სლაგი)
+  // ფოტოები: images მასივი, ან ერთი image. თუ არაფერია, ემოჯი ჩანს.
+  const images: string[] = (
+    Array.isArray(product.images) && product.images.length > 0
+      ? product.images
+      : product.image
+        ? [product.image]
+        : []
+  ).filter(Boolean);
+  const currentImg = images[Math.min(activeImg, images.length - 1)];
+
   const categoryLabel =
     (homeDict as any).categoryNames?.[lang]?.[product.category] ||
     product.category ||
@@ -71,46 +81,84 @@ export default function ProductDetails({ product }: { product: any }) {
   return (
     <div className="max-w-6xl mx-auto px-4 py-8">
       <div className="grid grid-cols-1 md:grid-cols-2 gap-8 items-start">
-        {/* სურათი / ემოჯი */}
-        <div
-          className="relative w-full h-80 sm:h-[420px] rounded-3xl flex items-center justify-center text-8xl shadow-sm border overflow-hidden group"
-          style={{
-            backgroundColor: "var(--surface)",
-            borderColor: "var(--line)",
-          }}
-        >
-          <div className="absolute inset-0 bg-gradient-to-br from-orange-500/5 to-transparent pointer-events-none" />
-
-          <span className="transition-transform duration-500 group-hover:scale-110">
-            {product.emoji || "📦"}
-          </span>
-
-          {/* სურვილების ღილაკი */}
-          <button
-            onClick={() =>
-              toggleWishlist({
-                slug: product.slug,
-                name: productName,
-                price: product.price,
-                emoji: product.emoji,
-              })
-            }
-            className="absolute top-4 right-4 p-3 rounded-2xl border transition-all shadow-md hover:scale-110 active:scale-95 backdrop-blur-md"
+        {/* ფოტო / ემოჯი + გალერეა */}
+        <div>
+          <div
+            className="relative w-full h-80 sm:h-[420px] rounded-3xl flex items-center justify-center text-8xl shadow-sm border overflow-hidden group"
             style={{
               backgroundColor: "var(--surface)",
               borderColor: "var(--line)",
             }}
-            aria-label={tx("wishlist")}
-            title={tx("wishlist")}
           >
-            <Heart
-              className={`w-5 h-5 transition-colors ${
-                inWishlist
-                  ? "text-red-500 fill-red-500"
-                  : "text-gray-400 hover:text-red-500"
-              }`}
-            />
-          </button>
+            <div className="absolute inset-0 bg-gradient-to-br from-orange-500/5 to-transparent pointer-events-none" />
+
+            {currentImg ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={currentImg}
+                alt={productName}
+                className="relative w-full h-full object-contain"
+              />
+            ) : (
+              <span className="transition-transform duration-500 group-hover:scale-110">
+                {product.emoji || "📦"}
+              </span>
+            )}
+
+            {/* სურვილების ღილაკი */}
+            <button
+              onClick={() =>
+                toggleWishlist({
+                  slug: product.slug,
+                  name: productName,
+                  price: product.price,
+                  emoji: product.emoji,
+                })
+              }
+              className="absolute top-4 right-4 p-3 rounded-2xl border transition-all shadow-md hover:scale-110 active:scale-95 backdrop-blur-md"
+              style={{
+                backgroundColor: "var(--surface)",
+                borderColor: "var(--line)",
+              }}
+              aria-label={tx("wishlist")}
+              title={tx("wishlist")}
+            >
+              <Heart
+                className={`w-5 h-5 transition-colors ${
+                  inWishlist
+                    ? "text-red-500 fill-red-500"
+                    : "text-gray-400 hover:text-red-500"
+                }`}
+              />
+            </button>
+          </div>
+
+          {/* მინიატურები (მხოლოდ თუ 2 ან მეტი ფოტოა) */}
+          {images.length > 1 && (
+            <div className="flex gap-2 mt-3 overflow-x-auto pb-1">
+              {images.map((src, i) => (
+                <button
+                  key={src + i}
+                  onClick={() => setActiveImg(i)}
+                  aria-label={`${productName} ${i + 1}`}
+                  className={`shrink-0 w-16 h-16 sm:w-20 sm:h-20 rounded-xl border-2 overflow-hidden transition ${
+                    i === activeImg
+                      ? "border-orange-500"
+                      : "border-transparent opacity-70 hover:opacity-100"
+                  }`}
+                  style={{ backgroundColor: "var(--surface)" }}
+                >
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={src}
+                    alt=""
+                    loading="lazy"
+                    className="w-full h-full object-cover"
+                  />
+                </button>
+              ))}
+            </div>
+          )}
         </div>
 
         {/* პროდუქტის ინფო */}

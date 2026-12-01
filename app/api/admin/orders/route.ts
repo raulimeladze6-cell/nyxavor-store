@@ -1,20 +1,31 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
+import { timingSafeEqual } from "crypto";
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
-const supabaseKey =
-  process.env.SUPABASE_SERVICE_ROLE_KEY ||
-  process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+const adminToken = process.env.ADMIN_TOKEN;
 
-export async function GET() {
-  if (!supabaseUrl || !supabaseKey) {
+// მხოლოდ ადმინისტრატორისთვის: მოითხოვს "Authorization: Bearer <ADMIN_TOKEN>"
+function isAuthorized(req: Request): boolean {
+  if (!adminToken) return false;
+  const given = Buffer.from(req.headers.get("authorization") || "");
+  const expected = Buffer.from(`Bearer ${adminToken}`);
+  return given.length === expected.length && timingSafeEqual(given, expected);
+}
+
+export async function GET(req: Request) {
+  if (!isAuthorized(req)) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+  if (!supabaseUrl || !serviceKey) {
     return NextResponse.json(
-      { error: "Missing Supabase credentials" },
+      { error: "Server is not configured" },
       { status: 500 },
     );
   }
 
-  const supabase = createClient(supabaseUrl, supabaseKey);
+  const supabase = createClient(supabaseUrl, serviceKey);
   const { data, error } = await supabase
     .from("orders")
     .select("*")
@@ -28,23 +39,27 @@ export async function GET() {
 }
 
 export async function PATCH(req: Request) {
+  if (!isAuthorized(req)) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
   try {
     const { orderId, status } = await req.json();
-    if (!orderId || !status) {
+    if (!orderId || typeof status !== "string" || status.length > 30) {
       return NextResponse.json(
-        { error: "Missing orderId or status" },
+        { error: "Missing or invalid orderId or status" },
         { status: 400 },
       );
     }
 
-    if (!supabaseUrl || !supabaseKey) {
+    if (!supabaseUrl || !serviceKey) {
       return NextResponse.json(
-        { error: "Missing Supabase credentials" },
+        { error: "Server is not configured" },
         { status: 500 },
       );
     }
 
-    const supabase = createClient(supabaseUrl, supabaseKey);
+    const supabase = createClient(supabaseUrl, serviceKey);
     const { error } = await supabase
       .from("orders")
       .update({ status })
