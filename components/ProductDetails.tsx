@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { useWishlist } from "@/context/WishlistContext";
 import { useCart } from "@/context/CartContext";
 import { useI18n } from "@/context/I18nContext";
@@ -25,6 +26,67 @@ const ADDED: Record<string, string> = {
   ar: "تمت الإضافة إلى السلة!",
 };
 
+// პატიოსანი ინფორმაცია, რომელიც ემთხვევა მიწოდებისა და დაბრუნების პოლიტიკას
+const INFO: Record<
+  string,
+  {
+    delivery: string;
+    defect: string;
+    returns: string;
+    notice: string;
+    policy: string;
+  }
+> = {
+  en: {
+    delivery: "Delivery 8–50 days",
+    defect: "Defective items replaced or refunded",
+    returns: "14-day returns",
+    notice:
+      "Products ship from partner warehouses. Delivery usually takes 8 to 50 days; these are estimates, not guaranteed dates.",
+    policy: "Shipping Policy",
+  },
+  ka: {
+    delivery: "მიწოდება 8-50 დღე",
+    defect: "ხარვეზიანი ნივთი იცვლება ან თანხა გიბრუნდებათ",
+    returns: "14 დღიანი დაბრუნება",
+    notice:
+      "პროდუქტი იგზავნება პარტნიორი საწყობებიდან. მიწოდებას ჩვეულებრივ სჭირდება 8-დან 50 დღემდე; ვადები სავარაუდოა და გარანტირებული არ არის.",
+    policy: "მიწოდების პოლიტიკა",
+  },
+  de: {
+    delivery: "Lieferung 8–50 Tage",
+    defect: "Defekte Artikel: Ersatz oder Erstattung",
+    returns: "14 Tage Rückgabe",
+    notice:
+      "Die Produkte werden aus Partnerlagern versendet. Die Lieferung dauert in der Regel 8 bis 50 Tage; das sind Schätzungen, keine garantierten Termine.",
+    policy: "Versandkosten",
+  },
+  fr: {
+    delivery: "Livraison 8 à 50 jours",
+    defect: "Article défectueux : remplacement ou remboursement",
+    returns: "Retours sous 14 jours",
+    notice:
+      "Les produits sont expédiés depuis des entrepôts partenaires. La livraison prend en général 8 à 50 jours ; ce sont des estimations, non garanties.",
+    policy: "Politique de livraison",
+  },
+  ru: {
+    delivery: "Доставка 8–50 дней",
+    defect: "Брак: замена или возврат денег",
+    returns: "Возврат в течение 14 дней",
+    notice:
+      "Товары отправляются со складов партнёров. Доставка обычно занимает от 8 до 50 дней; сроки ориентировочные и не гарантируются.",
+    policy: "Политика доставки",
+  },
+  es: {
+    delivery: "Entrega en 8–50 días",
+    defect: "Artículo defectuoso: reemplazo o reembolso",
+    returns: "Devoluciones en 14 días",
+    notice:
+      "Los productos se envían desde almacenes asociados. La entrega suele tardar de 8 a 50 días; son estimaciones, no fechas garantizadas.",
+    policy: "Política de envío",
+  },
+};
+
 export default function ProductDetails({ product }: { product: any }) {
   const { addItem } = useCart() as any;
   const { isInWishlist, toggleWishlist } = useWishlist();
@@ -33,6 +95,7 @@ export default function ProductDetails({ product }: { product: any }) {
   const [activeImg, setActiveImg] = useState(0);
 
   const inWishlist = isInWishlist(product.slug);
+  const info = INFO[lang] || INFO.en;
 
   // ტექსტი ლექსიკონიდან (თუ ენაზე არ არის, ინგლისური)
   const dict: any = (siteText as any)[lang] || siteText.en;
@@ -204,8 +267,19 @@ export default function ProductDetails({ product }: { product: any }) {
             )}
           </button>
 
+          {/* მიწოდების პატიოსანი შეტყობინება */}
+          <p className="rounded-xl border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs leading-relaxed">
+            {info.notice}{" "}
+            <Link
+              href="/info/shipping"
+              className="underline hover:text-orange-500"
+            >
+              {info.policy}
+            </Link>
+          </p>
+
           {/* ინფორმაცია */}
-          <div className="grid grid-cols-3 gap-3 pt-4 text-center">
+          <div className="grid grid-cols-3 gap-3 pt-2 text-center">
             <div
               className="p-3 rounded-2xl border space-y-1"
               style={{
@@ -215,7 +289,7 @@ export default function ProductDetails({ product }: { product: any }) {
             >
               <Truck className="w-5 h-5 mx-auto text-orange-500" />
               <span className="text-[10px] font-bold opacity-80 block">
-                {tx("fastDelivery")}
+                {info.delivery}
               </span>
             </div>
             <div
@@ -227,7 +301,7 @@ export default function ProductDetails({ product }: { product: any }) {
             >
               <ShieldCheck className="w-5 h-5 mx-auto text-orange-500" />
               <span className="text-[10px] font-bold opacity-80 block">
-                {tx("guarantee")}
+                {info.defect}
               </span>
             </div>
             <div
@@ -239,7 +313,7 @@ export default function ProductDetails({ product }: { product: any }) {
             >
               <RefreshCw className="w-5 h-5 mx-auto text-orange-500" />
               <span className="text-[10px] font-bold opacity-80 block">
-                {tx("returnsInfo")}
+                {info.returns}
               </span>
             </div>
           </div>

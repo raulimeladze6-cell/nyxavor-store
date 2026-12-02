@@ -500,6 +500,28 @@ export default function CheckoutPage() {
 
           {/* თანხმობა წესებზე */}
           <label className="mt-4 flex items-start gap-2 text-xs text-gray-700 dark:text-gray-300">
+            {(() => {
+              const delivery: Record<string, string> = {
+                en: "Delivery takes about 8 to 50 days. Products ship from partner warehouses, and these are estimates, not guaranteed dates.",
+                ka: "მიწოდებას სჭირდება დაახლოებით 8-დან 50 დღემდე. პროდუქტი იგზავნება პარტნიორი საწყობებიდან და ვადები სავარაუდოა, გარანტირებული არ არის.",
+                de: "Die Lieferung dauert etwa 8 bis 50 Tage. Die Produkte werden aus Partnerlagern versendet; die Angaben sind Schätzungen, keine garantierten Termine.",
+                fr: "La livraison prend environ 8 à 50 jours. Les produits sont expédiés depuis des entrepôts partenaires ; ces délais sont des estimations, non garanties.",
+                ru: "Доставка занимает примерно от 8 до 50 дней. Товары отправляются со складов партнёров; сроки ориентировочные и не гарантируются.",
+                es: "La entrega tarda entre 8 y 50 días aproximadamente. Los productos se envían desde almacenes asociados; los plazos son estimaciones, no fechas garantizadas.",
+              };
+              return (
+                <p className="mt-4 rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-gray-800 dark:text-gray-200">
+                  {delivery[lang] || delivery.en}{" "}
+                  <Link
+                    href="/info/shipping"
+                    target="_blank"
+                    className="underline hover:text-pink-600"
+                  >
+                    {lang === "ka" ? "მიწოდების პოლიტიკა" : "Shipping Policy"}
+                  </Link>
+                </p>
+              );
+            })()}
             <input
               type="checkbox"
               name="consent"
