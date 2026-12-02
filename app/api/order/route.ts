@@ -19,7 +19,38 @@ export async function POST(req: Request) {
     return NextResponse.json({ ok: true, orderId: "NX-OK" });
   }
 
-  const userId = str(data.userId, 100);
+  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if (!supabaseUrl || !serviceKey) {
+    console.error("Supabase server key is not configured");
+    return NextResponse.json({ error: "server_error" }, { status: 500 });
+  }
+  const supabase = createClient(supabaseUrl, serviceKey);
+
+  // მომხმარებლის ვინაობა მოწმდება ტოკენით, არა კლიენტის მონაცემებით
+  const authHeader = req.headers.get("authorization") || "";
+  const token = authHeader.startsWith("Bearer ") ? authHeader.slice(7) : "";
+  if (!token) {
+    return NextResponse.json({ error: "unauthorized" }, { status: 401 });
+  }
+  const { data: userData, error: userError } =
+    await supabase.auth.getUser(token);
+  if (userError || !userData.user) {
+    return NextResponse.json({ error: "unauthorized" }, { status: 401 });
+  }
+  const userId = userData.user.id;
+
+  // სიხშირის შეზღუდვა: მაქსიმუმ 5 შეკვეთა 10 წუთში ერთ მომხმარებელზე
+  const since = new Date(Date.now() - 10 * 60 * 1000).toISOString();
+  const { count } = await supabase
+    .from("orders")
+    .select("id", { count: "exact", head: true })
+    .eq("user_id", userId)
+    .gte("created_at", since);
+  if ((count ?? 0) >= 5) {
+    return NextResponse.json({ error: "too_many_orders" }, { status: 429 });
+  }
+
   const name = str(data.name, 100);
   const email = str(data.email, 150);
   const phone = str(data.phone, 40);
@@ -70,19 +101,10 @@ export async function POST(req: Request) {
 
   const orderId = "NX-" + Date.now().toString(36).toUpperCase();
 
-  // 1. შეკვეთის ჩაწერა Supabase ბაზაში (მხოლოდ სერვერის გასაღებით)
-  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
-
-  if (!supabaseUrl || !serviceKey) {
-    console.error("Supabase server key is not configured");
-    return NextResponse.json({ error: "server_error" }, { status: 500 });
-  }
-
-  const supabase = createClient(supabaseUrl, serviceKey);
+  // 1. შეკვეთის ჩაწერა Supabase ბაზაში
   const { error: dbError } = await supabase.from("orders").insert([
     {
-      user_id: userId || null,
+      user_id: userId,
       customer_name: name,
       email: email,
       phone: phone,

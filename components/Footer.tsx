@@ -9,11 +9,15 @@ export default function Footer() {
   const { t, lang } = useI18n();
 
   const openSupportChat = () => {
-    if (typeof window !== "undefined" && (window as any).$crisp) {
-      (window as any).$crisp.push(["do", "chat:open"]);
+    if (typeof window === "undefined") return;
+    const crisp = (window as any).$crisp;
+    if (crisp) {
+      crisp.push(["do", "chat:open"]);
+    } else {
+      // ჩატი ჩართული არ არის, რადგან თანხმობა ჯერ არ მიცემულა
+      window.dispatchEvent(new Event("nyxavor-cookie-settings"));
     }
   };
-
   return (
     <footer className="mt-10 bg-gray-900 px-6 py-10 text-sm text-gray-300">
       <div className="mx-auto grid max-w-6xl gap-8 sm:grid-cols-2">
@@ -47,6 +51,16 @@ export default function Footer() {
         </div>
       </div>
       <p className="mt-8 text-center">{t("footer")}</p>
+      <p className="mt-2 text-center">
+        <button
+          onClick={() =>
+            window.dispatchEvent(new Event("nyxavor-cookie-settings"))
+          }
+          className="text-xs underline text-gray-400 hover:text-white"
+        >
+          Cookies
+        </button>
+      </p>
     </footer>
   );
 }

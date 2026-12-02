@@ -187,7 +187,7 @@ export default function Header() {
             {t.catalog || "კატეგორია"}
           </Link>
           <Link
-            href="/contact"
+            href="/info/contact"
             className="text-xs font-bold tracking-wider hover:text-orange-500 transition-colors"
             style={{ color: "var(--text)" }}
           >

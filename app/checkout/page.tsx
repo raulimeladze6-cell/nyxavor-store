@@ -6,6 +6,7 @@ import { useCart } from "@/context/CartContext";
 import { useI18n } from "@/context/I18nContext";
 import { useAuth } from "@/context/AuthContext";
 import { products } from "@/data/products";
+import { createClient } from "@/utils/supabase/client";
 
 const COUNTRY_CODES = [
   "US",
@@ -246,12 +247,21 @@ export default function CheckoutPage() {
     const fullPhone = `${finalPrefix} ${form.get("phone")}`;
 
     try {
+      const { data: sessionData } = await createClient().auth.getSession();
+      const token = sessionData.session?.access_token;
+      if (!token) {
+        alert(t("loginRequired") || "Please log in to place an order!");
+        setStatus("error");
+        return;
+      }
+
       const res = await fetch("/api/order", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
         body: JSON.stringify({
-          userId: user.id,
-          totalAmount: totalPrice,
           name: form.get("name"),
           email: form.get("email"),
           phone: fullPhone,
@@ -264,7 +274,10 @@ export default function CheckoutPage() {
           paymentMethod,
           lang,
           currency,
-          items: items.map((i) => ({ slug: i.slug, quantity: i.quantity })),
+          items: items.map((i) => ({
+            slug: i.slug,
+            quantity: i.quantity,
+          })),
         }),
       });
 
@@ -513,7 +526,13 @@ export default function CheckoutPage() {
               {consent.post}
             </span>
           </label>
-
+          {status === "error" && (
+            <p className="mt-4 rounded-lg border border-red-500/30 bg-red-500/10 px-3 py-2 text-xs font-semibold text-red-600 dark:text-red-400">
+              {lang === "ka"
+                ? "შეკვეთა ვერ გაიგზავნა. შეამოწმეთ მონაცემები და სცადეთ თავიდან."
+                : "The order could not be sent. Please check your details and try again."}
+            </p>
+          )}
           <button
             type="submit"
             disabled={status === "sending"}

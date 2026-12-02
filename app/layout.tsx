@@ -1,4 +1,3 @@
-import { SpeedInsights } from "@vercel/speed-insights/next";
 import type { Metadata } from "next";
 import Script from "next/script";
 import "./globals.css";
@@ -10,8 +9,8 @@ import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import DemoBanner from "@/components/DemoBanner";
 import AuthModal from "@/components/AuthModal";
+import CookieConsent from "@/components/CookieConsent";
 import { SITE } from "@/data/site";
-import { Analytics } from "@vercel/analytics/react";
 import BottomNav from "@/components/BottomNav";
 
 export const metadata: Metadata = {
@@ -95,23 +94,7 @@ export default function RootLayout({
                 <Footer />
                 <BottomNav />
                 <AuthModal />
-                <Analytics />
-                <SpeedInsights />
-
-                {/* Crisp Live Chat */}
-                <Script id="crisp-widget" strategy="afterInteractive">
-                  {`
-                    window.$crisp=[];
-                    window.CRISP_WEBSITE_ID="e724fa4f-4de8-4f02-a148-a1b276d5de18";
-                    (function(){
-                      d=document;
-                      s=d.createElement("script");
-                      s.src="https://client.crisp.chat/l.js";
-                      s.async=1;
-                      d.getElementsByTagName("head")[0].appendChild(s);
-                    })();
-                  `}
-                </Script>
+                <CookieConsent />
               </WishlistProvider>
             </CartProvider>
           </AuthProvider>

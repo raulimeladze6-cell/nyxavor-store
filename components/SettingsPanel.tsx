@@ -68,8 +68,12 @@ export default function SettingsPanel({
 
   const openLiveChat = () => {
     onClose();
-    if (typeof window !== "undefined" && (window as any).$crisp) {
-      (window as any).$crisp.push(["do", "chat:open"]);
+    if (typeof window === "undefined") return;
+    const crisp = (window as any).$crisp;
+    if (crisp) {
+      crisp.push(["do", "chat:open"]);
+    } else {
+      window.dispatchEvent(new Event("nyxavor-cookie-settings"));
     }
   };
 
