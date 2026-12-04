@@ -105,6 +105,21 @@ export default function CookieConsent() {
             {`
               window.$crisp=[];
               window.CRISP_WEBSITE_ID="e724fa4f-4de8-4f02-a148-a1b276d5de18";
+              // ტელეფონზე ბუშტი ქვედა მენიუს ფარავს, ამიტომ იმალება.
+              // ჩატი იხსნება ფუტერიდან ან პარამეტრებიდან "დახმარებაზე" დაჭერით.
+              window.CRISP_READY_TRIGGER = function () {
+                var isMobile = function () {
+                  return window.matchMedia("(max-width: 767px)").matches;
+                };
+                if (isMobile()) {
+                  window.$crisp.push(["do", "chat:hide"]);
+                }
+                window.$crisp.push(["on", "chat:closed", function () {
+                  if (isMobile()) {
+                    window.$crisp.push(["do", "chat:hide"]);
+                  }
+                }]);
+              };
               (function(){
                 var d=document;
                 var s=d.createElement("script");

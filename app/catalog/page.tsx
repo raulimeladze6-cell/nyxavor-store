@@ -1,18 +1,15 @@
 "use client";
 
 import { useState, useMemo, useEffect } from "react";
-import Link from "next/link";
 import * as ProductsData from "@/data/products";
 import * as homeDict from "@/i18n/homeDictionary";
 import { siteText } from "@/i18n/siteDictionary";
-import AddToCartButton from "@/components/AddToCartButton";
-import { useWishlist } from "@/context/WishlistContext";
+import ProductCard from "@/components/ProductCard";
 import { useI18n } from "@/context/I18nContext";
-import { Search, Heart, SlidersHorizontal, ArrowUpDown } from "lucide-react";
+import { Search, SlidersHorizontal, ArrowUpDown } from "lucide-react";
 
 export default function CatalogPage() {
-  const { lang, money } = useI18n() as any;
-  const { isInWishlist, toggleWishlist } = useWishlist();
+  const { lang } = useI18n() as any;
 
   const [selectedCategory, setSelectedCategory] = useState("all");
   const [searchQuery, setSearchQuery] = useState("");
@@ -20,10 +17,13 @@ export default function CatalogPage() {
     "default" | "price-asc" | "price-desc" | "name"
   >("default");
 
-  // საძიებო სიტყვა ჰედერიდან (?q=...) ან მისამართიდან
+  // საძიებო სიტყვა და კატეგორია მისამართიდან (?q=...&cat=...) ან ჰედერიდან
   useEffect(() => {
-    const fromUrl = new URLSearchParams(window.location.search).get("q");
+    const params = new URLSearchParams(window.location.search);
+    const fromUrl = params.get("q");
     if (fromUrl) setSearchQuery(fromUrl);
+    const cat = params.get("cat");
+    if (cat) setSelectedCategory(cat);
     const onSearch = (e: Event) => {
       const q = (e as CustomEvent<string>).detail;
       if (typeof q === "string") setSearchQuery(q);
@@ -47,12 +47,6 @@ export default function CatalogPage() {
     if (!field) return "";
     if (typeof field === "string") return field;
     return field[lang] || field.en || field.ka || "";
-  };
-
-  // პროდუქტის პირველი ფოტო (თუ არის)
-  const firstImage = (p: any): string => {
-    if (Array.isArray(p?.images) && p.images.length > 0) return p.images[0];
-    return p?.image || "";
   };
 
   // უსაფრთხო მასივები, რომ შეცდომა არასდროს გამოიწვიოს
@@ -121,6 +115,7 @@ export default function CatalogPage() {
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder={tx("search")}
+            aria-label={tx("search")}
             className="w-full pl-9 pr-4 py-2.5 text-xs rounded-xl focus:outline-none focus:ring-2 focus:ring-orange-500 border transition-all"
             style={{
               backgroundColor: "var(--surface)",
@@ -218,88 +213,10 @@ export default function CatalogPage() {
           <p className="text-xs opacity-60">{tx("productNotFoundDesc")}</p>
         </div>
       ) : (
-        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
-          {filteredProducts.map((product: any) => {
-            const slug = product?.slug || "";
-            const name = getText(product?.name);
-            const price = product?.price || 0;
-            const emoji = product?.emoji || "📦";
-            const img = firstImage(product);
-            const inWishlist = isInWishlist(slug);
-
-            return (
-              <div
-                key={slug}
-                className="group relative rounded-2xl p-4 border transition-all flex flex-col justify-between hover:shadow-lg"
-                style={{
-                  backgroundColor: "var(--surface)",
-                  borderColor: "var(--line)",
-                }}
-              >
-                {/* WISHLIST BUTTON */}
-                <button
-                  onClick={() =>
-                    toggleWishlist({
-                      slug,
-                      name,
-                      price,
-                      emoji,
-                    })
-                  }
-                  className="absolute top-3 right-3 p-2 rounded-xl transition-all z-10 hover:scale-110"
-                  style={{ backgroundColor: "var(--surface-2)" }}
-                  aria-label={tx("wishlist")}
-                  title={tx("wishlist")}
-                >
-                  <Heart
-                    className={`w-4 h-4 transition-colors ${
-                      inWishlist
-                        ? "text-red-500 fill-red-500"
-                        : "text-gray-400 hover:text-red-500"
-                    }`}
-                  />
-                </button>
-
-                <div>
-                  <Link href={`/product/${slug}`} className="block">
-                    <div
-                      className="w-full h-32 sm:h-40 rounded-xl flex items-center justify-center text-5xl mb-3 overflow-hidden"
-                      style={{ backgroundColor: "var(--surface-2)" }}
-                    >
-                      {img ? (
-                        // eslint-disable-next-line @next/next/no-img-element
-                        <img
-                          src={img}
-                          alt={name}
-                          loading="lazy"
-                          className="w-full h-full object-cover transition-transform group-hover:scale-105"
-                        />
-                      ) : (
-                        <span className="transition-transform group-hover:scale-105">
-                          {emoji}
-                        </span>
-                      )}
-                    </div>
-                  </Link>
-
-                  <Link
-                    href={`/product/${slug}`}
-                    className="font-bold text-xs sm:text-sm hover:text-orange-500 transition line-clamp-2 min-h-[2.5rem]"
-                  >
-                    {name}
-                  </Link>
-
-                  <p className="text-sm sm:text-base font-black text-orange-500 mt-2">
-                    {money(price)}
-                  </p>
-                </div>
-
-                <div className="mt-3">
-                  <AddToCartButton product={product} />
-                </div>
-              </div>
-            );
-          })}
+        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3 sm:gap-4">
+          {filteredProducts.map((product: any) => (
+            <ProductCard key={product?.slug} product={product} />
+          ))}
         </div>
       )}
     </main>
