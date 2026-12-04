@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
 import Link from "next/link";
 import * as ProductsData from "@/data/products";
 import * as homeDict from "@/i18n/homeDictionary";
@@ -19,6 +19,18 @@ export default function CatalogPage() {
   const [sortBy, setSortBy] = useState<
     "default" | "price-asc" | "price-desc" | "name"
   >("default");
+
+  // საძიებო სიტყვა ჰედერიდან (?q=...) ან მისამართიდან
+  useEffect(() => {
+    const fromUrl = new URLSearchParams(window.location.search).get("q");
+    if (fromUrl) setSearchQuery(fromUrl);
+    const onSearch = (e: Event) => {
+      const q = (e as CustomEvent<string>).detail;
+      if (typeof q === "string") setSearchQuery(q);
+    };
+    window.addEventListener("nyxavor-search", onSearch);
+    return () => window.removeEventListener("nyxavor-search", onSearch);
+  }, []);
 
   // ტექსტი ლექსიკონიდან (თუ ენაზე არ არის, ინგლისური)
   const dict: any = (siteText as any)[lang] || siteText.en;

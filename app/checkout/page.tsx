@@ -150,6 +150,32 @@ const CONSENT: Record<
   },
 };
 
+// მიწოდების პატიოსანი ვადა (ემთხვევა მიწოდების პოლიტიკას)
+const DELIVERY: Record<string, string> = {
+  en: "Delivery takes about 8 to 50 days. Products ship from partner warehouses, and these are estimates, not guaranteed dates.",
+  ka: "მიწოდებას სჭირდება დაახლოებით 8-დან 50 დღემდე. პროდუქტი იგზავნება პარტნიორი საწყობებიდან და ვადები სავარაუდოა, გარანტირებული არ არის.",
+  de: "Die Lieferung dauert etwa 8 bis 50 Tage. Die Produkte werden aus Partnerlagern versendet; die Angaben sind Schätzungen, keine garantierten Termine.",
+  fr: "La livraison prend environ 8 à 50 jours. Les produits sont expédiés depuis des entrepôts partenaires ; ces délais sont des estimations, non garanties.",
+  ru: "Доставка занимает примерно от 8 до 50 дней. Товары отправляются со складов партнёров; сроки ориентировочные и не гарантируются.",
+  es: "La entrega tarda entre 8 y 50 días aproximadamente. Los productos se envían desde almacenes asociados; los plazos son estimaciones, no fechas garantizadas.",
+};
+
+const CURRENCY_NOTE: Record<string, string> = {
+  en: "Prices are set in US dollars. Amounts in other currencies are approximate.",
+  ka: "ფასები დადგენილია აშშ დოლარში. სხვა ვალუტაში ნაჩვენები თანხა სავარაუდოა.",
+  de: "Die Preise sind in US-Dollar festgelegt. Beträge in anderen Währungen sind ungefähre Umrechnungen.",
+  fr: "Les prix sont fixés en dollars américains. Les montants dans d'autres devises sont approximatifs.",
+  ru: "Цены установлены в долларах США. Суммы в других валютах приблизительные.",
+};
+
+const ERROR_TEXT: Record<string, string> = {
+  en: "The order could not be sent. Please check your details and try again.",
+  ka: "შეკვეთა ვერ გაიგზავნა. შეამოწმეთ მონაცემები და სცადეთ თავიდან.",
+  de: "Die Bestellung konnte nicht gesendet werden. Bitte prüfen Sie Ihre Angaben und versuchen Sie es erneut.",
+  fr: "La commande n'a pas pu être envoyée. Vérifiez vos informations et réessayez.",
+  ru: "Не удалось отправить заказ. Проверьте данные и попробуйте снова.",
+};
+
 const inputClass =
   "w-full rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-900 px-3 py-2 text-sm text-gray-900 dark:text-white focus:border-pink-500 focus:outline-none focus:ring-1 focus:ring-pink-500 transition";
 
@@ -247,6 +273,7 @@ export default function CheckoutPage() {
     const fullPhone = `${finalPrefix} ${form.get("phone")}`;
 
     try {
+      // მომხმარებლის ვინაობას სერვერი ამოწმებს ტოკენით
       const { data: sessionData } = await createClient().auth.getSession();
       const token = sessionData.session?.access_token;
       if (!token) {
@@ -274,10 +301,7 @@ export default function CheckoutPage() {
           paymentMethod,
           lang,
           currency,
-          items: items.map((i) => ({
-            slug: i.slug,
-            quantity: i.quantity,
-          })),
+          items: items.map((i) => ({ slug: i.slug, quantity: i.quantity })),
         }),
       });
 
@@ -498,30 +522,26 @@ export default function CheckoutPage() {
             </span>
           </div>
 
+          {currency !== "USD" && (
+            <p className="mt-2 text-[11px] text-gray-500 dark:text-gray-400">
+              {CURRENCY_NOTE[lang] || CURRENCY_NOTE.en}
+            </p>
+          )}
+
+          {/* მიწოდების პატიოსანი ვადა */}
+          <p className="mt-4 rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-gray-800 dark:text-gray-200">
+            {DELIVERY[lang] || DELIVERY.en}{" "}
+            <Link
+              href="/info/shipping"
+              target="_blank"
+              className="underline hover:text-pink-600"
+            >
+              {lang === "ka" ? "მიწოდების პოლიტიკა" : "Shipping Policy"}
+            </Link>
+          </p>
+
           {/* თანხმობა წესებზე */}
           <label className="mt-4 flex items-start gap-2 text-xs text-gray-700 dark:text-gray-300">
-            {(() => {
-              const delivery: Record<string, string> = {
-                en: "Delivery takes about 8 to 50 days. Products ship from partner warehouses, and these are estimates, not guaranteed dates.",
-                ka: "მიწოდებას სჭირდება დაახლოებით 8-დან 50 დღემდე. პროდუქტი იგზავნება პარტნიორი საწყობებიდან და ვადები სავარაუდოა, გარანტირებული არ არის.",
-                de: "Die Lieferung dauert etwa 8 bis 50 Tage. Die Produkte werden aus Partnerlagern versendet; die Angaben sind Schätzungen, keine garantierten Termine.",
-                fr: "La livraison prend environ 8 à 50 jours. Les produits sont expédiés depuis des entrepôts partenaires ; ces délais sont des estimations, non garanties.",
-                ru: "Доставка занимает примерно от 8 до 50 дней. Товары отправляются со складов партнёров; сроки ориентировочные и не гарантируются.",
-                es: "La entrega tarda entre 8 y 50 días aproximadamente. Los productos se envían desde almacenes asociados; los plazos son estimaciones, no fechas garantizadas.",
-              };
-              return (
-                <p className="mt-4 rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-gray-800 dark:text-gray-200">
-                  {delivery[lang] || delivery.en}{" "}
-                  <Link
-                    href="/info/shipping"
-                    target="_blank"
-                    className="underline hover:text-pink-600"
-                  >
-                    {lang === "ka" ? "მიწოდების პოლიტიკა" : "Shipping Policy"}
-                  </Link>
-                </p>
-              );
-            })()}
             <input
               type="checkbox"
               name="consent"
@@ -548,13 +568,13 @@ export default function CheckoutPage() {
               {consent.post}
             </span>
           </label>
+
           {status === "error" && (
             <p className="mt-4 rounded-lg border border-red-500/30 bg-red-500/10 px-3 py-2 text-xs font-semibold text-red-600 dark:text-red-400">
-              {lang === "ka"
-                ? "შეკვეთა ვერ გაიგზავნა. შეამოწმეთ მონაცემები და სცადეთ თავიდან."
-                : "The order could not be sent. Please check your details and try again."}
+              {ERROR_TEXT[lang] || ERROR_TEXT.en}
             </p>
           )}
+
           <button
             type="submit"
             disabled={status === "sending"}

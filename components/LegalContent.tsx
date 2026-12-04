@@ -3,11 +3,13 @@
 import Link from "next/link";
 import { useI18n } from "@/context/I18nContext";
 import { legalPages, LegalSlug } from "@/i18n/legalDictionary";
+import { legalExtra } from "@/i18n/legalExtra";
 import { SITE } from "@/data/site";
 
 export default function LegalContent({ slug }: { slug: LegalSlug }) {
-  const { pick, t } = useI18n();
+  const { pick, t, lang } = useI18n();
   const page = legalPages[slug];
+  const extra = legalExtra[lang]?.[slug];
   const fill = (text: string) => text.split("{email}").join(SITE.email);
 
   return (
@@ -23,12 +25,17 @@ export default function LegalContent({ slug }: { slug: LegalSlug }) {
       </h1>
 
       <div className="mt-6 space-y-6 rounded-2xl bg-white p-5 shadow-sm sm:p-8">
-        {page.sections.map((s, i) => (
-          <section key={i}>
-            <h2 className="text-lg font-bold">{pick(s.heading)}</h2>
-            <p className="mt-2 text-gray-600">{fill(pick(s.body))}</p>
-          </section>
-        ))}
+        {page.sections.map((s, i) => {
+          const tr = extra?.[i];
+          const heading = tr ? tr.heading : pick(s.heading);
+          const body = tr ? tr.body : pick(s.body);
+          return (
+            <section key={i}>
+              <h2 className="text-lg font-bold">{heading}</h2>
+              <p className="mt-2 text-gray-600">{fill(body)}</p>
+            </section>
+          );
+        })}
       </div>
     </main>
   );

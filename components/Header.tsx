@@ -1,7 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useState, FormEvent } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
   Search,
   ShoppingBag,
@@ -20,6 +21,8 @@ import { siteText } from "@/i18n/siteDictionary";
 
 export default function Header() {
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
+  const [query, setQuery] = useState("");
+  const router = useRouter();
 
   const cartContext = useCart() as any;
   const items = cartContext?.items || [];
@@ -40,6 +43,15 @@ export default function Header() {
   const iconStyle = {
     backgroundColor: "var(--surface-2)",
     color: "var(--text)",
+  };
+
+  const submitSearch = (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const q = query.trim();
+    if (!q) return;
+    router.push(`/catalog?q=${encodeURIComponent(q)}`);
+    // თუ კატალოგი უკვე ღიაა, ეს ახალ საძიებო სიტყვას მაშინვე გადასცემს
+    window.dispatchEvent(new CustomEvent("nyxavor-search", { detail: q }));
   };
 
   return (
@@ -64,10 +76,13 @@ export default function Header() {
 
           {/* SEARCH BAR (ტელეფონზე ცალკე რიგში) */}
           <div className="order-last md:order-none w-full md:w-auto md:flex-1 md:max-w-md md:mx-2">
-            <div className="relative">
+            <form onSubmit={submitSearch} role="search" className="relative">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
               <input
-                type="text"
+                type="search"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                aria-label={t.search || "Search"}
                 placeholder={t.search || "მოძებნე პროდუქტი..."}
                 className="w-full pl-9 pr-4 py-2 text-xs rounded-xl focus:outline-none focus:ring-2 focus:ring-orange-500 border-none transition-all"
                 style={{
@@ -75,7 +90,7 @@ export default function Header() {
                   color: "var(--text)",
                 }}
               />
-            </div>
+            </form>
           </div>
 
           {/* ACTIONS */}
@@ -132,6 +147,7 @@ export default function Header() {
               className={iconBtn}
               style={iconStyle}
               title="სურვილების სია"
+              aria-label="სურვილების სია"
             >
               <Heart className="w-5 h-5 text-red-500" />
               {wishlist.length > 0 && (
