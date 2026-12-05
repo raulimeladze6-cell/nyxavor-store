@@ -2,7 +2,14 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Home, Grid, Heart, ShoppingBag, User } from "lucide-react";
+import {
+  Home,
+  Grid,
+  Heart,
+  ShoppingBag,
+  User,
+  MessageCircle,
+} from "lucide-react";
 import { useCart } from "@/context/CartContext";
 import { useWishlist } from "@/context/WishlistContext";
 import { useI18n } from "@/context/I18nContext";
@@ -16,6 +23,7 @@ const LABELS: Record<
     wishlist: string;
     cart: string;
     profile: string;
+    chat: string;
   }
 > = {
   en: {
@@ -24,6 +32,7 @@ const LABELS: Record<
     wishlist: "Wishlist",
     cart: "Cart",
     profile: "Profile",
+    chat: "Chat",
   },
   ka: {
     home: "მთავარი",
@@ -31,6 +40,7 @@ const LABELS: Record<
     wishlist: "სურვილები",
     cart: "კალათა",
     profile: "პროფილი",
+    chat: "ჩატი",
   },
   ru: {
     home: "Главная",
@@ -38,6 +48,7 @@ const LABELS: Record<
     wishlist: "Избранное",
     cart: "Корзина",
     profile: "Профиль",
+    chat: "Чат",
   },
   de: {
     home: "Start",
@@ -45,6 +56,7 @@ const LABELS: Record<
     wishlist: "Wünsche",
     cart: "Warenkorb",
     profile: "Profil",
+    chat: "Chat",
   },
   es: {
     home: "Inicio",
@@ -52,6 +64,7 @@ const LABELS: Record<
     wishlist: "Deseos",
     cart: "Carrito",
     profile: "Perfil",
+    chat: "Chat",
   },
   fr: {
     home: "Accueil",
@@ -59,6 +72,7 @@ const LABELS: Record<
     wishlist: "Souhaits",
     cart: "Panier",
     profile: "Profil",
+    chat: "Chat",
   },
   ar: {
     home: "الرئيسية",
@@ -66,6 +80,7 @@ const LABELS: Record<
     wishlist: "الأمنيات",
     cart: "السلة",
     profile: "حسابي",
+    chat: "الدعم",
   },
 };
 
@@ -96,8 +111,25 @@ export default function BottomNav() {
     { label: l.profile, href: "/profile", icon: User },
   ];
 
+  // ჩატის გახსნა: თუ ჩატი ჩატვირთულია, ვაჩვენებთ და ვხსნით.
+  // თუ ქუქიებზე თანხმობა ჯერ არ მიცემულა, ჩატი არ არის და ბანერი ამოდის.
+  const openChat = () => {
+    if (typeof window === "undefined") return;
+    const crisp = (window as any).$crisp;
+    if (crisp) {
+      crisp.push(["do", "chat:show"]);
+      crisp.push(["do", "chat:open"]);
+    } else {
+      window.dispatchEvent(new Event("nyxavor-cookie-settings"));
+    }
+  };
+
+  const baseItemClass =
+    "relative flex flex-col items-center justify-center flex-1 min-w-0 h-full text-[9px] font-bold transition-all";
+
   return (
-    <div
+    <nav
+      aria-label="Main"
       className="md:hidden fixed bottom-0 left-0 right-0 z-40 border-t backdrop-blur-md transition-colors"
       style={{
         backgroundColor: "var(--surface)",
@@ -105,7 +137,7 @@ export default function BottomNav() {
         paddingBottom: "env(safe-area-inset-bottom)",
       }}
     >
-      <div className="flex items-center justify-around h-16 px-1">
+      <div className="flex items-center justify-around h-16 px-0.5">
         {navItems.map((item) => {
           const Icon = item.icon;
           const isActive =
@@ -117,7 +149,8 @@ export default function BottomNav() {
             <Link
               key={item.href}
               href={item.href}
-              className={`relative flex flex-col items-center justify-center flex-1 min-w-0 h-full text-[10px] font-bold transition-all ${
+              aria-current={isActive ? "page" : undefined}
+              className={`${baseItemClass} ${
                 isActive
                   ? "text-orange-500 scale-105"
                   : "opacity-60 hover:opacity-100"
@@ -136,7 +169,18 @@ export default function BottomNav() {
             </Link>
           );
         })}
+
+        {/* ჩატის ღილაკი */}
+        <button
+          type="button"
+          onClick={openChat}
+          className={`${baseItemClass} opacity-60 hover:opacity-100`}
+          style={{ color: "var(--text)" }}
+        >
+          <MessageCircle className="w-5 h-5 mb-0.5" />
+          <span className="max-w-full truncate px-0.5">{l.chat}</span>
+        </button>
       </div>
-    </div>
+    </nav>
   );
 }
