@@ -1,123 +1,250 @@
 "use client";
 
+import { useState } from "react";
+import Link from "next/link";
+import { Heart, ShoppingBag, Trash2, ArrowLeft, Check } from "lucide-react";
 import { useWishlist } from "@/context/WishlistContext";
 import { useCart } from "@/context/CartContext";
-import { Heart, ShoppingBag, Trash2, ArrowLeft } from "lucide-react";
-import Link from "next/link";
+import { useI18n } from "@/context/I18nContext";
+import { products } from "@/data/products";
+import ProductCard from "@/components/ProductCard";
+
+const TEXT: Record<
+  string,
+  {
+    title: string;
+    items: string;
+    emptyTitle: string;
+    emptyBody: string;
+    browse: string;
+    addAll: string;
+    added: string;
+    unavailable: string;
+    remove: string;
+    back: string;
+  }
+> = {
+  en: {
+    title: "Wishlist",
+    items: "items",
+    emptyTitle: "Your wishlist is empty",
+    emptyBody:
+      "Save products you like by tapping the heart and find them here any time.",
+    browse: "Browse products",
+    addAll: "Add all to cart",
+    added: "Added!",
+    unavailable: "No longer available",
+    remove: "Remove",
+    back: "Back",
+  },
+  ka: {
+    title: "სურვილების სია",
+    items: "ნივთი",
+    emptyTitle: "შენი სურვილების სია ცარიელია",
+    emptyBody:
+      "მოწონებული პროდუქტები შეინახე გულზე დაჭერით და ნახე ისინი აქ ნებისმიერ დროს.",
+    browse: "პროდუქტების დათვალიერება",
+    addAll: "ყველას კალათაში დამატება",
+    added: "დაემატა!",
+    unavailable: "აღარ არის ხელმისაწვდომი",
+    remove: "წაშლა",
+    back: "უკან",
+  },
+  de: {
+    title: "Wunschliste",
+    items: "Artikel",
+    emptyTitle: "Ihre Wunschliste ist leer",
+    emptyBody:
+      "Speichern Sie Produkte, die Ihnen gefallen, mit einem Tipp auf das Herz und finden Sie sie hier jederzeit wieder.",
+    browse: "Produkte ansehen",
+    addAll: "Alle in den Warenkorb",
+    added: "Hinzugefügt!",
+    unavailable: "Nicht mehr verfügbar",
+    remove: "Entfernen",
+    back: "Zurück",
+  },
+  fr: {
+    title: "Liste de souhaits",
+    items: "articles",
+    emptyTitle: "Votre liste de souhaits est vide",
+    emptyBody:
+      "Enregistrez les produits que vous aimez en touchant le cœur et retrouvez-les ici à tout moment.",
+    browse: "Voir les produits",
+    addAll: "Tout ajouter au panier",
+    added: "Ajouté !",
+    unavailable: "Plus disponible",
+    remove: "Retirer",
+    back: "Retour",
+  },
+  ru: {
+    title: "Избранное",
+    items: "товаров",
+    emptyTitle: "Ваш список избранного пуст",
+    emptyBody:
+      "Сохраняйте понравившиеся товары, нажимая на сердечко, и находите их здесь в любое время.",
+    browse: "Смотреть товары",
+    addAll: "Добавить всё в корзину",
+    added: "Добавлено!",
+    unavailable: "Больше недоступен",
+    remove: "Удалить",
+    back: "Назад",
+  },
+  es: {
+    title: "Lista de deseos",
+    items: "artículos",
+    emptyTitle: "Tu lista de deseos está vacía",
+    emptyBody:
+      "Guarda los productos que te gusten tocando el corazón y encuéntralos aquí cuando quieras.",
+    browse: "Ver productos",
+    addAll: "Añadir todo al carrito",
+    added: "¡Añadido!",
+    unavailable: "Ya no disponible",
+    remove: "Quitar",
+    back: "Volver",
+  },
+};
 
 export default function WishlistPage() {
-  const { wishlist, removeFromWishlist } = useWishlist();
+  const { wishlist, removeFromWishlist } = useWishlist() as any;
   const { addItem } = useCart() as any;
+  const { lang } = useI18n() as any;
+  const [addedAll, setAddedAll] = useState(false);
+  const x = TEXT[lang] || TEXT.en;
 
-  const handleAddToCart = (item: any) => {
-    addItem({
-      slug: item.slug,
-      name: item.name,
-      price: item.price,
-      emoji: item.emoji || "📦",
+  const getText = (field: any): string => {
+    if (!field) return "";
+    if (typeof field === "string") return field;
+    return field[lang] || field.en || field.ka || "";
+  };
+
+  // სახელი, ფასი და ფოტო ყოველთვის მიმდინარე პროდუქტებიდან
+  const entries = (wishlist as any[]).map((item) => ({
+    item,
+    product: products.find((p) => p.slug === item.slug) as any,
+  }));
+  const available = entries.filter((e) => e.product);
+  const missing = entries.filter((e) => !e.product);
+
+  const addAll = () => {
+    available.forEach(({ product }) => {
+      addItem({
+        slug: product.slug,
+        name: getText(product.name),
+        price: product.price,
+        emoji: product.emoji || "📦",
+      });
     });
+    setAddedAll(true);
+    setTimeout(() => setAddedAll(false), 2000);
   };
 
   return (
-    <main className="max-w-6xl mx-auto px-4 py-8 min-h-[70vh]">
-      <div className="flex items-center justify-between mb-8">
+    <main className="mx-auto min-h-[70vh] max-w-6xl px-4 py-8">
+      <div className="mb-8 flex items-center justify-between gap-3">
         <div className="flex items-center gap-3">
           <Link
             href="/"
-            className="p-2 rounded-xl border transition hover:opacity-80"
+            aria-label={x.back}
+            className="rounded-xl border p-2 transition hover:opacity-80"
             style={{
               backgroundColor: "var(--surface-2)",
               borderColor: "var(--line)",
             }}
           >
-            <ArrowLeft className="w-5 h-5" />
+            <ArrowLeft className="h-5 w-5" />
           </Link>
 
-          <h1 className="text-2xl font-black tracking-wide flex items-center gap-2">
-            <span>სურვილების სია</span>
-            <Heart className="w-6 h-6 text-red-500 fill-red-500" />
+          <h1 className="flex items-center gap-2 text-2xl font-black tracking-wide">
+            <span>{x.title}</span>
+            <Heart className="h-6 w-6 fill-red-500 text-red-500" />
           </h1>
         </div>
 
-        <span className="text-xs font-bold px-3 py-1 rounded-full bg-orange-500/10 text-orange-500">
-          {wishlist.length} ნივთი
+        <span className="shrink-0 rounded-full bg-orange-500/10 px-3 py-1 text-xs font-bold text-orange-500">
+          {wishlist.length} {x.items}
         </span>
       </div>
 
       {wishlist.length === 0 ? (
         <div
-          className="text-center py-16 rounded-2xl border space-y-4"
+          className="space-y-4 rounded-2xl border py-16 text-center"
           style={{
             backgroundColor: "var(--surface)",
             borderColor: "var(--line)",
           }}
         >
-          <div className="w-16 h-16 mx-auto rounded-full bg-red-500/10 flex items-center justify-center text-red-500">
-            <Heart className="w-8 h-8" />
+          <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-red-500/10 text-red-500">
+            <Heart className="h-8 w-8" />
           </div>
-          <h2 className="text-lg font-bold">შენი სურვილების სია ცარიელია</h2>
-          <p className="text-xs opacity-60 max-w-sm mx-auto">
-            მოწონებული პროდუქტები შეინახე გულის აიქონზე დაჭერით და ნახე ისინი აქ
-            ნებისმიერ დროს.
+          <h2 className="text-lg font-bold">{x.emptyTitle}</h2>
+          <p className="mx-auto max-w-sm px-4 text-xs opacity-60">
+            {x.emptyBody}
           </p>
           <Link
             href="/catalog"
-            className="inline-block px-6 py-2.5 rounded-xl bg-orange-500 text-white font-bold text-xs hover:bg-orange-600 transition"
+            className="inline-block rounded-xl bg-orange-500 px-6 py-2.5 text-xs font-bold text-white transition hover:bg-orange-600"
           >
-            პროდუქტების დათვალიერება
+            {x.browse}
           </Link>
         </div>
       ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
-          {wishlist.map((item) => (
-            <div
-              key={item.slug}
-              className="relative group rounded-2xl p-4 border transition-all flex flex-col justify-between"
-              style={{
-                backgroundColor: "var(--surface)",
-                borderColor: "var(--line)",
-              }}
-            >
-              {/* REMOVE BUTTON */}
-              <button
-                onClick={() => removeFromWishlist(item.slug)}
-                className="absolute top-3 right-3 p-1.5 rounded-lg bg-red-500/10 text-red-500 hover:bg-red-500 hover:text-white transition z-10"
-                title="წაშლა"
-              >
-                <Trash2 className="w-4 h-4" />
-              </button>
-
-              <div>
-                {/* EMOJI / IMAGE CONTAINER */}
-                <div
-                  className="w-full h-36 rounded-xl flex items-center justify-center text-5xl mb-3"
-                  style={{ backgroundColor: "var(--surface-2)" }}
+        <>
+          {available.length > 0 && (
+            <>
+              <div className="mb-4 flex justify-end">
+                <button
+                  onClick={addAll}
+                  className={`flex items-center gap-2 rounded-xl px-4 py-2.5 text-xs font-bold text-white shadow-md transition active:scale-95 ${
+                    addedAll
+                      ? "bg-green-600"
+                      : "bg-orange-500 hover:bg-orange-600"
+                  }`}
                 >
-                  {item.emoji || "📦"}
-                </div>
-
-                <Link
-                  href={`/product/${item.slug}`}
-                  className="font-bold text-sm hover:text-orange-500 transition line-clamp-1"
-                >
-                  {item.name}
-                </Link>
-
-                <p className="text-base font-black text-orange-500 mt-1">
-                  €{item.price}
-                </p>
+                  {addedAll ? (
+                    <Check className="h-4 w-4" />
+                  ) : (
+                    <ShoppingBag className="h-4 w-4" />
+                  )}
+                  {addedAll ? x.added : x.addAll}
+                </button>
               </div>
 
-              <button
-                onClick={() => handleAddToCart(item)}
-                className="w-full mt-4 py-2.5 rounded-xl bg-orange-500 hover:bg-orange-600 text-white text-xs font-bold flex items-center justify-center gap-2 transition active:scale-95 shadow-md"
-              >
-                <ShoppingBag className="w-4 h-4" />
-                კალათაში დამატება
-              </button>
-            </div>
-          ))}
-        </div>
+              <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 md:grid-cols-4">
+                {available.map(({ product }) => (
+                  <ProductCard key={product.slug} product={product} />
+                ))}
+              </div>
+            </>
+          )}
+
+          {/* პროდუქტები, რომლებიც კატალოგიდან უკვე ამოღებულია */}
+          {missing.length > 0 && (
+            <ul className="mt-6 space-y-2">
+              {missing.map(({ item }) => (
+                <li
+                  key={item.slug}
+                  className="flex items-center justify-between gap-3 rounded-xl border px-4 py-3 text-sm"
+                  style={{
+                    backgroundColor: "var(--surface)",
+                    borderColor: "var(--line)",
+                  }}
+                >
+                  <span className="min-w-0 truncate opacity-70">
+                    {item.name} · {x.unavailable}
+                  </span>
+                  <button
+                    onClick={() => removeFromWishlist(item.slug)}
+                    aria-label={x.remove}
+                    title={x.remove}
+                    className="rounded-lg p-2 text-red-500 transition hover:bg-red-500/10"
+                  >
+                    <Trash2 className="h-4 w-4" />
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </>
       )}
     </main>
   );

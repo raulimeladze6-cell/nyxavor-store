@@ -99,12 +99,14 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "empty" }, { status: 400 });
   }
 
+  // შეკვეთის ნომერი, რომელსაც მყიდველიც ხედავს და ბაზაშიც ინახება
   const orderId = "NX-" + Date.now().toString(36).toUpperCase();
 
   // 1. შეკვეთის ჩაწერა Supabase ბაზაში
   const { error: dbError } = await supabase.from("orders").insert([
     {
       user_id: userId,
+      order_number: orderId,
       customer_name: name,
       email: email,
       phone: phone,

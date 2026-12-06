@@ -1,12 +1,17 @@
 @import "tailwindcss";
 
+/* dark: კლასები მუშაობს მხოლოდ საიტის "dark" თემაზე,
+   და არა კომპიუტერის სისტემურ პარამეტრზე */
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
 :root {
-  --page: #fff7ed;
-  --text: #1f2937;
+  color-scheme: light;
+  --page: #ffffff;
+  --text: #111827;
   --surface: #ffffff;
   --surface-2: #f3f4f6;
   --muted: #4b5563;
-  --muted-2: #6b7280;
+  --muted-2: #5b6472;
   --line: #e5e7eb;
   --strong: #111827;
 }
@@ -29,7 +34,7 @@ html[data-theme="comfort"] {
   --surface: #faf3e3;
   --surface-2: #efe4cc;
   --muted: #5b4f3f;
-  --muted-2: #7a6c58;
+  --muted-2: #6b5d4a;
   --line: #d9cba8;
   --strong: #4a3f30;
 }
@@ -42,6 +47,12 @@ body {
   background: var(--page);
   color: var(--text);
   font-family: Arial, Helvetica, sans-serif;
+}
+
+/* კლავიატურით ნავიგაციისას ფოკუსი ჩანს */
+:focus-visible {
+  outline: 2px solid #f97316;
+  outline-offset: 2px;
 }
 
 /* მუქი და კომფორტული თემის ფერები */
@@ -81,31 +92,34 @@ body {
   opacity: 1;
 }
 
-.no-scrollbar {
+/* გადასაფურცლავი რიგებიდან სქროლბარის დამალვა */
+.no-scrollbar,
+.scrollbar-none {
   scrollbar-width: none;
 }
-.no-scrollbar::-webkit-scrollbar {
+.no-scrollbar::-webkit-scrollbar,
+.scrollbar-none::-webkit-scrollbar {
   display: none;
 }
-/* სრული განულება და გათეთრება ნათელი თემისთვის */
-html[data-theme="light"] {
-  --page: #ffffff !important;
-  --text: #111827 !important;
-  --surface: #ffffff !important;
-  --surface-2: #f3f4f6 !important;
-  --strong: #ffffff !important;
-  background-color: #ffffff !important;
-  color: #111827 !important;
+
+/* რბილი გადასვლა თემის შეცვლისას (ჩაირთვება მხოლოდ შეცვლის მომენტში) */
+html.theme-transition,
+html.theme-transition *,
+html.theme-transition *::before,
+html.theme-transition *::after {
+  transition:
+    background-color 0.25s ease,
+    color 0.25s ease,
+    border-color 0.25s ease,
+    fill 0.25s ease,
+    stroke 0.25s ease !important;
 }
 
-[data-theme="light"] body {
-  background-color: #ffffff !important;
-  color: #111827 !important;
-}
-
-[data-theme="light"] .bg-white,
-[data-theme="light"] .dark\:bg-\[\#1c202b\],
-[data-theme="light"] .dark\:bg-gray-900,
-[data-theme="light"] div[class*="bg-"] {
-  background-color: #ffffff !important;
+@media (prefers-reduced-motion: reduce) {
+  html.theme-transition,
+  html.theme-transition *,
+  html.theme-transition *::before,
+  html.theme-transition *::after {
+    transition: none !important;
+  }
 }
