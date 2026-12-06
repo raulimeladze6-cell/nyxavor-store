@@ -15,6 +15,9 @@ const EXTRA: Record<
     wishlist: string;
     cookies: string;
     delivery: string;
+    seller: string;
+    regId: string;
+    vatId: string;
   }
 > = {
   en: {
@@ -23,6 +26,9 @@ const EXTRA: Record<
     wishlist: "Wishlist",
     cookies: "Cookie settings",
     delivery: "Delivery usually takes 8–50 days.",
+    seller: "Seller",
+    regId: "Registration no.",
+    vatId: "VAT ID",
   },
   ka: {
     shop: "მაღაზია",
@@ -30,6 +36,9 @@ const EXTRA: Record<
     wishlist: "სურვილების სია",
     cookies: "ქუქიების პარამეტრები",
     delivery: "მიწოდებას ჩვეულებრივ სჭირდება 8-50 დღე.",
+    seller: "გამყიდველი",
+    regId: "საიდენტიფიკაციო ნომერი",
+    vatId: "დღგ-ს ნომერი",
   },
   de: {
     shop: "Shop",
@@ -37,6 +46,9 @@ const EXTRA: Record<
     wishlist: "Wunschliste",
     cookies: "Cookie-Einstellungen",
     delivery: "Die Lieferung dauert in der Regel 8–50 Tage.",
+    seller: "Anbieter",
+    regId: "Registernummer",
+    vatId: "USt-IdNr.",
   },
   fr: {
     shop: "Boutique",
@@ -44,6 +56,9 @@ const EXTRA: Record<
     wishlist: "Liste de souhaits",
     cookies: "Paramètres des cookies",
     delivery: "La livraison prend généralement 8 à 50 jours.",
+    seller: "Vendeur",
+    regId: "N° d'immatriculation",
+    vatId: "N° de TVA",
   },
   ru: {
     shop: "Магазин",
@@ -51,6 +66,9 @@ const EXTRA: Record<
     wishlist: "Избранное",
     cookies: "Настройки cookie",
     delivery: "Доставка обычно занимает 8–50 дней.",
+    seller: "Продавец",
+    regId: "Регистрационный номер",
+    vatId: "Номер НДС",
   },
   es: {
     shop: "Tienda",
@@ -58,6 +76,9 @@ const EXTRA: Record<
     wishlist: "Lista de deseos",
     cookies: "Ajustes de cookies",
     delivery: "La entrega suele tardar de 8 a 50 días.",
+    seller: "Vendedor",
+    regId: "N.º de registro",
+    vatId: "N.º de IVA",
   },
 };
 
@@ -65,13 +86,15 @@ export default function Footer() {
   const { t, lang } = useI18n() as any;
   const x = EXTRA[lang] || EXTRA.en;
   const dict: any = (siteText as any)[lang] || siteText.en;
+  const seller = SITE.seller;
+  const hasSeller = !!seller.legalName.trim();
 
   const openSupportChat = () => {
     if (typeof window === "undefined") return;
     const crisp = (window as any).$crisp;
     if (crisp) {
       crisp.push(["do", "chat:show"]);
-      (window as any).$crisp.push(["do", "chat:open"]);
+      crisp.push(["do", "chat:open"]);
     } else {
       // ჩატი ჩართული არ არის, რადგან თანხმობა ჯერ არ მიცემულა
       window.dispatchEvent(new Event("nyxavor-cookie-settings"));
@@ -100,6 +123,32 @@ export default function Footer() {
             {SITE.email}
           </a>
           <p className="mt-3 max-w-xs text-xs text-gray-400">{x.delivery}</p>
+
+          {/* გამყიდველის რეკვიზიტები (ჩანს მხოლოდ შევსებისას) */}
+          {hasSeller && (
+            <address className="mt-4 text-xs not-italic leading-relaxed text-gray-400">
+              <span className="font-semibold text-gray-300">{x.seller}:</span>{" "}
+              {seller.legalName}
+              {seller.address && (
+                <>
+                  <br />
+                  {seller.address}
+                </>
+              )}
+              {seller.registrationId && (
+                <>
+                  <br />
+                  {x.regId}: {seller.registrationId}
+                </>
+              )}
+              {seller.vatId && (
+                <>
+                  <br />
+                  {x.vatId}: {seller.vatId}
+                </>
+              )}
+            </address>
+          )}
         </div>
 
         {/* მაღაზია */}
